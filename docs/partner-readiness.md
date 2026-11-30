@@ -3,7 +3,11 @@
 This revision is intended for **partner development and simulated integration**.
 It reflects the 0xramp-issued staging Partner API as of October 2026: the
 staging pane passes the shared PSP-v1 fixtures (including pending and
-multi-transaction results) and preserves request IDs across reconnects. This
+multi-transaction results) and preserves request IDs across reconnects. The
+deployed production pane (0xramp-app v2.0.0, 2026-11-30) performs the
+browser-hosted SELL path — journaled handoff link, advisory resume evidence,
+one end-of-flow return navigation — so device drills can include that mode.
+This
 document still does not establish live API availability, Zingo device
 compatibility, funds movement or successful fiat settlement — confirm with
 0xramp which deployment you are integrating against. Keep the package's
@@ -93,6 +97,10 @@ install or launch Expo, React Native or Electron.
 - [ ] Real iOS and Android devices pass initial-load/redirect/popup origin
   locks, passkeys, foreground/background, registered return links and the
   agreed bank/browser handoff. Native fetch must refuse API redirects.
+- [ ] Browser-hosted mode (if you ship it): real devices complete the
+  journaled handoff link → native wallet send → resume-link evidence → one
+  end-of-flow return navigation, and the wallet refuses a forged handoff
+  (`SessionMismatch`).
 - [ ] A controlled real session proves both Zcash deposit and authoritative
   fiat settlement. Test failure, expiry/late deposit and interrupted return.
 - [ ] Protocol/fixture CODEOWNERS approve this wire addition before merge.

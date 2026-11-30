@@ -29,8 +29,9 @@ a development setting; issued HTTPS origins are required for partner sessions.
 - **Sandbox mode** (default): exercises the full controller lifecycle with a
   synthetic session pointing at the sandbox pane and a scripted status
   sequence (`created → user-active → settled`). "Simulate return link" plays
-  the pane-side returnUrl navigation the pane performs at flow end (confirm
-  the deployment you target — see the partner guide §9 Pane readiness).
+  the pane-side returnUrl navigation the deployed pane (0xramp-app v2.0.0)
+  performs at flow end (confirm the deployment you target — see the partner
+  guide §9 Pane readiness).
 - **Live mode**: requires issued configuration (partner ID, API origin,
   pane origins). Session create/status hit the real hosted API. Live failures
   surface as errors and are never replaced with synthetic success.
@@ -59,8 +60,9 @@ a development setting; issued HTTPS origins are required for partner sessions.
   links by exact origin and path.
 - Partners receive no secret API key (public partner ID + origins only) —
   see the partner guide §1.
-- The pane hands the send request to the host on the registered `returnUrl`
-  (a link carrying `requestId`) and navigates back on it at flow end; this
-  host has no wallet adapter, so it reports a handoff link instead of serving
-  it, and status polling stays the receipt path. Confirm the deployment you
-  target. See [pilot gates](../../docs/partner-readiness.md).
+- The deployed pane (0xramp-app v2.0.0) hands the send request to the host on
+  the registered `returnUrl` (a link carrying `requestId`) and navigates back
+  on it at flow end; this host has no wallet adapter, so it reports a handoff
+  link instead of serving it, shows no deposit QR outside a WebView, and
+  status polling stays the receipt path. Confirm the deployment you target.
+  See [pilot gates](../../docs/partner-readiness.md).

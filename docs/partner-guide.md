@@ -8,8 +8,8 @@ bridge, load the pane, handle the wallet send, and reconcile status. Read
 [`partner-readiness.md`](partner-readiness.md) for the live-pilot evidence
 gates.
 
-This guide is **not** for end users (there is no standalone 0xramp app to
-open), and it is **not** for building fiat providers, passkeys, or payout
+This guide is **not** for end users (the standalone 0xramp app serves them
+directly), and it is **not** for building fiat providers, passkeys, or payout
 flows — those live inside `0xramp.app` and never cross the bridge.
 
 **Terminology used throughout:**
@@ -18,7 +18,7 @@ flows — those live inside `0xramp.app` and never cross the bridge.
 |---|---|
 | Host | Your app (mobile or desktop) that embeds the SDK |
 | Wallet | Your app's ZEC signing capability — you own it |
-| Pane | `0xramp.app` content loaded in your WebView (or, in **browser-hosted mode**: the mobile system browser / a desktop web popup; see section 9 for the contract and the deployment status) |
+| Pane | `0xramp.app` content loaded in your WebView (or, in **browser-hosted mode**: the mobile system browser / a desktop web popup; live since 0xramp-app v2.0.0, see section 9 for the contract and the deployment status) |
 | Session | One ramp attempt; identified by `sessionRef` |
 | Bridge | The message channel between your host and the pane |
 
@@ -44,9 +44,9 @@ flows — those live inside `0xramp.app` and never cross the bridge.
   navigation control (desktop/WebView mode), your platform's auth-session
   opener (`openAuthSessionAsync`, mobile), or a top-level popup opener
   (`window.open`, desktop web) — browser-hosted mode; a return-link
-  scheme you register and route yourself. In browser-hosted mode it also
-  receives the pane's send request (section 9; confirm the deployment you
-  target).
+  scheme you register and route yourself. In browser-hosted mode the
+  deployed pane (0xramp-app v2.0.0) also sends the request and returns on
+  it (section 9; confirm the deployment you target).
 - **Attribution:** render **"Powered by 0xramp · P2P.me"** at the ramp entry
   point (both examples do).
 - **Package version:** SDK is `0.x` — additive-only until PSP-v1 freezes at
@@ -561,7 +561,7 @@ need it.
   the send-request link instead of serving it, and a web host needs its own
   signing path to fund a SELL.
 
-### Pane readiness (current state)
+### Pane readiness (deployed since 0xramp-app v2.0.0)
 
 Pane-side support for this mode does not reach every deployment at once:
 confirm with 0xramp which deployment you target. Where it is not deployed yet,
@@ -569,7 +569,7 @@ the deposit step outside a native WebView still shows a disabled action and the
 message "Open this session inside your partner wallet", and nothing navigates
 to your `returnUrl`. A session created without a registered `returnUrl` stays
 in that state on any deployment: it is required in this mode. The contract
-below is what the pane implements. The link
+below is what the deployed pane (0xramp-app v2.0.0) implements. The link
 encoding stays a draft until the partner confirms it (see "Handoff codec"),
 so any change to it ships as a coordinated pane + SDK release.
 
@@ -731,9 +731,10 @@ cannot prove them.
   Register the exact string — the server's return-link allowlist compares the
   full value exactly: any added query string or fragment is rejected with 403
   at session create.
-- The registered string is also the handoff base: the pane composes
-  `?sessionRef=…` onto it. Register a value without `?` or `#` anywhere and at
-  most 1600 characters; other values are refused at registration.
+- The registered string is also the handoff base: the deployed pane
+  (0xramp-app v2.0.0) composes `?sessionRef=…` onto it. Register a value
+  without `?` or `#` anywhere and at most 1600 characters; other values are
+  refused at registration.
 - Register and route the scheme in your own app (Linking config / intent
   filters). `TODO: untested — confirm the exact scheme string your device`
   build registers on iOS and Android; config-time validation can differ from
@@ -748,8 +749,9 @@ cannot prove them.
 - iOS shows its website-data-sharing consent prompt each time the sheet
   opens — expected behavior, not a bug.
 - The sheet closes itself whenever the pane navigates to your return scheme:
-  on the handoff link as well as at flow end. Your app therefore reopens the
-  pane with the resume link in a new sheet after the send.
+  on the handoff link as well as at flow end (deployed since 0xramp-app
+  v2.0.0). Your app therefore reopens the pane with the resume link in a new
+  sheet after the send.
 - `TODO: untested — verify passkey create/assert inside the auth-session`
   browser on real devices, including returning-user login and the consent
   prompt, before rollout.
@@ -776,9 +778,9 @@ mode too.
 
 ### Handoff codec (DRAFT, unfrozen)
 
-The pane emits the draft encoding below. It freezes with the partner's
-confirmation of the return scheme and the wallet send API; until then any
-change ships as a coordinated pane + SDK release:
+The deployed pane (0xramp-app v2.0.0) emits the draft encoding below. It
+freezes with the partner's confirmation of the return scheme and the wallet
+send API; until then any change ships as a coordinated pane + SDK release:
 
 - `ramp.verifyZecSendHandoff(url, { sessionRef })` is what a host calls: it
   parses the link, reads the request 0xramp recorded for the session with the
@@ -812,6 +814,9 @@ never signs. Resume txids are advisory evidence the pane reconciles; the tickete
 status endpoint stays authoritative. Draft wire vectors live in `fixtures/psp-v1/draft/`
 (explicitly excluded from the frozen PSP-v1 conformance set). Do not build
 production flows on this encoding before it freezes.
+
+Attribution ("Powered by 0xramp · P2P.me") is required at the ramp entry
+point in this mode too.
 
 ## 10. Local test checklist (sandbox)
 
@@ -864,12 +869,13 @@ From `partner-readiness.md` — required before enabling a live wallet adapter:
 - [ ] Real iOS and Android devices pass initial-load/redirect/popup origin locks,
       passkeys, foreground/background, registered return links, and the agreed
       bank/browser handoff. Native fetch refuses API redirects.
-- [ ] Browser-hosted hosts: the targeted deployment hands the send request to
-      your registered return link and navigates back at flow end; links are
-      routed by `requestId`, repeated links dedupe by request id, the verbatim
-      `sessionUrl` is reopened with the evidence, your scheme launches from the
-      pane on the target browsers, and every handoff link passes
-      `verifyZecSendHandoff` before your journal and your native sheet (section 9).
+- [ ] Browser-hosted hosts: the targeted deployment (deployed pane is
+      0xramp-app v2.0.0) hands the send request to your registered return
+      link and navigates back at flow end; links are routed by `requestId`,
+      repeated links dedupe by request id, the verbatim `sessionUrl` is
+      reopened with the evidence, your scheme launches from the pane on the
+      target browsers, and every handoff link passes `verifyZecSendHandoff`
+      before your journal and your native sheet (section 9).
 - [ ] A controlled real session proves both Zcash deposit and authoritative fiat
       settlement, including failure, expiry/late deposit, and interrupted return.
 - [ ] Protocol/fixture CODEOWNERS approved the wire surface before merge.

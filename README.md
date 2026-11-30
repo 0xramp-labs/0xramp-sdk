@@ -95,10 +95,11 @@ ramp.restoreSession(await secureSessionStorage.load());
 ```
 
 On mobile, skip the WebView: open `session.sessionUrl` in the system browser
-(browser-hosted mode, no bridge). In that mode the pane hands the send
-request to your app on your registered return link, records the transaction
-evidence your app brings back on the pane address, and returns to your app on
-the registered link at flow end — see
+(browser-hosted mode, no bridge). In that mode the deployed pane
+(0xramp-app v2.0.0) hands the journaled send request to your app on your
+registered return link, records the transaction evidence your app brings
+back on the pane address, and returns to your app on the registered link
+once at flow end (SELL only) — see
 [Browser-hosted pane (mobile and web hosts)](docs/partner-guide.md#9-browser-hosted-pane-mobile-and-web-hosts)
 for the contract and which deployment carries it.
 

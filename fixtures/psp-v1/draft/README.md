@@ -6,9 +6,11 @@ for the browser-hosted pane mode. They are **not** part of the PSP-v1 `0.1.0`
 conformance set: this subdirectory is deliberately excluded from the frozen
 golden-fixture loader (`src/protocol/fixtures.test.ts` reads only top-level
 `*.json` files), `fixtures/psp-v1/manifest.json` does not list it, and no
-shared gate proves pane-side conformance, although the pane targets this
-encoding. The encoding may change before it freezes; freezing waits on the partner's renamed return scheme and confirmed
-wallet send API.
+shared gate proves pane-side conformance, although the deployed pane
+(0xramp-app v2.0.0, 2026-11-30) targets and emits this encoding in its
+browser-hosted SELL handoff (without the optional `memo` parameter). The
+encoding may change before it freezes; freezing waits on the partner's
+renamed return scheme and confirmed wallet send API.
 
 ## Vector shape
 

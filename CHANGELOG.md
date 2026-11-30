@@ -85,14 +85,15 @@ All notable changes to this project are documented here. Format based on
   taken back on the verbatim `sessionUrl`, and the pane returns once per
   terminal outcome (`settled`, `failed`, `cancelled`; `expired` never
   navigates) — instead of calling it planned pane-side work; partners confirm
-  the deployment they target. The guide's recipe branches on `requestId`
-  before `parseReturnUrl`, states the registered return URL must contain no
-  `?`/`#` and stay within 1600 characters because it doubles as the handoff
-  base, notes that an iOS auth-session sheet also closes on the handoff
-  navigation, and requires `verifyZecSendHandoff` before the journal and the
-  native sheet. Readiness gains the matching checklist item and test-evidence
-  row. The docs no longer say the status ticket grants status and nothing more:
-  it also reads the recorded send request.
+  the deployment they target. The deployed pane (0xramp-app v2.0.0,
+  2026-11-30) ships this contract; the guide's recipe branches on
+  `requestId` before `parseReturnUrl`, states the registered return URL must
+  contain no `?`/`#` and stay within 1600 characters because it doubles as
+  the handoff base, notes that an iOS auth-session sheet also closes on the
+  handoff navigation, and requires `verifyZecSendHandoff` before the journal
+  and the native sheet. Readiness gains the matching checklist item and
+  test-evidence row. The docs no longer say the status ticket grants status
+  and nothing more: it also reads the recorded send request.
 - Partner guide corrections: the iOS initial-load attribution is fixed
   (CHANGELOG 0.0.1 recorded the iOS gap; the guide wrongly attributed it to
   Android — the create/restore origin lock already covers the initial load),
