@@ -8,8 +8,8 @@ bridge, load the pane, handle the wallet send, and reconcile status. Read
 [`partner-readiness.md`](partner-readiness.md) for the live-pilot evidence
 gates.
 
-This guide is **not** for end users (there is no standalone 0xramp app to
-open), and it is **not** for building fiat providers, passkeys, or payout
+This guide is **not** for end users (the standalone 0xramp app serves them
+directly), and it is **not** for building fiat providers, passkeys, or payout
 flows — those live inside `0xramp.app` and never cross the bridge.
 
 **Terminology used throughout:**
@@ -18,7 +18,7 @@ flows — those live inside `0xramp.app` and never cross the bridge.
 |---|---|
 | Host | Your app (mobile or desktop) that embeds the SDK |
 | Wallet | Your app's ZEC signing capability — you own it |
-| Pane | `0xramp.app` content loaded in your WebView (or, in **browser-hosted mode**: the mobile system browser / a desktop web popup; pane support in progress, see section 9) |
+| Pane | `0xramp.app` content loaded in your WebView (or, in **browser-hosted mode**: the mobile system browser / a desktop web popup; live since 0xramp-app v2.0.0, see section 9) |
 | Session | One ramp attempt; identified by `sessionRef` |
 | Bridge | The message channel between your host and the pane |
 
@@ -42,8 +42,8 @@ flows — those live inside `0xramp.app` and never cross the bridge.
   navigation control (desktop/WebView mode), your platform's auth-session
   opener (`openAuthSessionAsync`, mobile), or a top-level popup opener
   (`window.open`, desktop web) — browser-hosted mode; a return-link
-  scheme you register and route yourself (pane-side navigation to it is
-  planned, not yet live — see section 9).
+  scheme you register and route yourself (the deployed pane navigates
+  to it — see section 9).
 - **Attribution:** render **"Powered by 0xramp · P2P.me"** at the ramp entry
   point (both examples do).
 - **Package version:** SDK is `0.x` — additive-only until PSP-v1 freezes at
@@ -553,22 +553,32 @@ need it.
   `examples/web-host/` for a runnable reference (create → popup → return
   link → authoritative status).
 
-### Pane readiness (current state)
+### Pane readiness (deployed since 0xramp-app v2.0.0)
 
-The **deployed pane does not yet implement this mode's browser path**:
+The deployed pane performs this mode's browser path end to end:
 
-- Outside a native WebView, the deposit step shows a disabled action and the
-  message "Open this session inside your partner wallet" — no QR, no copy
-  fallback.
-- Nothing in the pane navigates to your `returnUrl`. The value is validated
-  at session create only, so the browser sheet never closes itself at flow
-  end.
+- With your registered `returnUrl`, the deposit step journals the request
+  server-side, then navigates to a **handoff link** on your scheme carrying
+  `sessionRef`, `requestId`, `address`, and `amountZat` (no `memo` — see
+  "Deep-link handoff" below for the parse).
+- If the wallet never opened, reloading the pane offers the same journaled
+  request again ("Open wallet again"); the request stays immutable while a
+  reply is outstanding.
+- The wallet returns by opening the pane URL with advisory `txid`/`txids`
+  evidence appended (`buildZecSendResumeUrl`); the pane journals the reply
+  server-side before the sheet can close and consumes the evidence once — a
+  reload never replays it from the address bar.
+- At flow end the pane navigates to your `returnUrl` **once** per terminal
+  outcome (`settled` | `failed` | `cancelled`); a reversible `expired`
+  projection does not navigate.
+- Without a `returnUrl` the pane fails closed: the deposit step shows a
+  disabled action and "Open this session inside your partner wallet" — no
+  QR/copy fallback exists in this mode.
+- The browser path serves **SELL only**; partner panes do not complete BUY
+  in the system browser.
 
-QR/copy without a bridge and end-of-flow `returnUrl` navigation are **planned
-pane-side work** (tracked in the private app repo). Until that ships, a
-partner following this recipe reaches the message above; keep reconciling via
-`getStatus` from your app. The sections below describe the target design and
-the integration shape to build against.
+Real-device verification is still required (see the readiness checklist);
+the SDK alone does not implement or prove device behavior.
 
 ### The recipe (React Native)
 
@@ -587,29 +597,57 @@ const session = await ramp.createSession({
 });
 await sessionVault.save(session);
 
-// 2 — validate the pane URL, register the return-link listener FIRST, then
-//     open the auth-session browser (host-owned platform API, e.g.
+// 2 — validate the pane URL, register the incoming-link listener FIRST,
+//     then open the auth-session browser (host-owned platform API, e.g.
 //     expo-web-browser; confirm the exact call signature against your
 //     installed version)
 if (!ramp.isAllowedPaneUrl(session.sessionUrl)) throw new Error("origin refused");
-const sub = Linking.addEventListener("url", ({ url }) => handleReturn(url));
+const sub = Linking.addEventListener("url", ({ url }) => handleIncoming(url));
 
 // 3 — await the open; consume its result — expo-web-browser resolves it
 //     when the sheet closes, and it may carry your return link
 const result = await openAuthSessionAsync(session.sessionUrl, "mywallet://ramp",
   { preferEphemeralSession: false });
-if (result.type === "success" && result.url) handleReturn(result.url);
+if (result.type === "success" && result.url) handleIncoming(result.url);
 // keep the listener registered across restarts/foregrounding; remove it
 // only on teardown (sub.remove())
 
-function handleReturn(url: string) {
-  // App owns scheme/host routing. Link claims never set the session outcome.
+// 4 — route each incoming link on YOUR scheme: a handoff carries requestId,
+//     a return link does not. Link claims never set the session outcome.
+function handleIncoming(url: string) {
   try {
     const target = new URL(url);
     if (target.protocol !== "mywallet:") return;
+    if (new URLSearchParams(target.search).has("requestId")) { void handleHandoff(url); return; }
+    handleReturn(url);
+  } catch { /* malformed/unrelated link */ }
+}
+
+function handleReturn(url: string) {
+  try {
     const parsed = ramp.parseReturnUrl(url);
     if (parsed.sessionRef === session.sessionRef) void refreshStatus();
   } catch { /* malformed/unrelated link */ }
+}
+
+// 5 — the pane's journaled handoff (browser-hosted mode only): parse with
+//     the SDK draft codec — fails closed on session drift (`SessionMismatch`),
+//     duplicated/malformed parameters (`SchemaViolation`), non-canonical
+//     amounts (`InvalidAmount`), unparseable input (`InvalidReturnUrl`) —
+//     then claim it in the same `sendStore` journal as §4 (exactly-once,
+//     replay-safe; the parse output is `ZecSendRequestPayload`-shaped),
+//     confirm + sign in YOUR wallet core (the SDK never signs), and resume
+//     the pane with advisory evidence.
+async function handleHandoff(url: string) {
+  const request = parseZecSendHandoffUrl(url, { sessionRef: session.sessionRef });
+  const outcome = await myWallet.confirmAndSend(request); // your §4/§5 wallet callback
+  if ("txid" in outcome || "txids" in outcome) {
+    const evidence = "txid" in outcome ? { txid: outcome.txid } : { txids: outcome.txids };
+    await openAuthSessionAsync(buildZecSendResumeUrl(session.sessionUrl, evidence),
+      "mywallet://ramp", { preferEphemeralSession: false });
+  }
+  // A proven no-broadcast reopens the pane without evidence: the same
+  // journaled request is offered again. Never resend on ambiguity.
 }
 ```
 
@@ -631,7 +669,10 @@ cannot prove them.
   (`mywallet://ramp`, `zingo:ramp`) and `https:` URLs (universal/app links).
   Register the exact string — the server's return-link allowlist compares the
   full value exactly: any added query string or fragment is rejected with 403
-  at session create.
+  at session create. Register the **bare** value: the pane appends its own
+  parameters to the registered string (`sessionRef` and `outcome` on the
+  return link; `requestId`, `address`, `amountZat` on the handoff), so
+  anything else you registered would break the composed link.
 - Register and route the scheme in your own app (Linking config / intent
   filters). `TODO: untested — confirm the exact scheme string your device`
   build registers on iOS and Android; config-time validation can differ from
@@ -645,52 +686,48 @@ cannot prove them.
   across ramps; passkey autofill works.
 - iOS shows its website-data-sharing consent prompt each time the sheet
   opens — expected behavior, not a bug.
-- The sheet is designed to close itself when the pane navigates to your
-  return scheme; the deployed pane does not yet perform this navigation (see
+- The sheet closes itself when the pane navigates to your return scheme;
+  the deployed pane performs that navigation once per terminal outcome (see
   Pane readiness above).
 - `TODO: untested — verify passkey create/assert inside the auth-session`
   browser on real devices, including returning-user login and the consent
   prompt, before rollout.
 
-### Stage 1 — SELL without any bridge (planned)
+### Deep-link handoff (pane emits it; SDK codec stays DRAFT, unfrozen)
 
-Stage 1 describes the intended pane behavior once pane-side support ships.
-It is **not yet available in the deployed pane** (see Pane readiness above):
+Since 0xramp-app v2.0.0 the pane emits the handoff link below in production;
+the SDK-side codec remains a **draft, unfrozen contract** (the encoding may
+still change before it freezes with partner confirmation, and the draft
+vectors stay outside the frozen conformance set).
 
-1. The pane will show the transparent deposit address and the exact amount
-   (display/QR/copy). The user sends from their wallet — your app is not in
-   the signing path at all in this stage.
-2. The pane will detect the deposit on-chain and the flow continues.
-3. At flow end the pane will navigate to your return scheme; the sheet
-   closes; your app refreshes status from the ticketed status endpoint — the
-   authoritative receipt for the fiat leg.
+Flow, as deployed:
 
-BUY in this mode is not currently available end to end: the Partner API
-serves SELL sessions in this flow, and the pane's browser path does not yet
-complete BUY either. It remains the designed direction: ZEC lands on the
-transparent receiver you registered in the create call, and your wallet sees
-it natively. Attribution
-("Powered by 0xramp · P2P.me") is required at the ramp entry point in this
-mode too.
+1. The pane journals the payment request server-side, then navigates to a
+   handoff link on YOUR registered scheme: `sessionRef`, `requestId`,
+   transparent `address`, canonical integer `amountZat` (no `memo`). An
+   unanswered request is offered again on pane reload.
+2. Your wallet parses, claims it in its `sendStore` (exactly-once,
+   replay-safe), confirms in the native sheet, signs with its own wallet
+   core, and broadcasts.
+3. Your wallet reopens the pane URL with advisory evidence appended —
+   `buildZecSendResumeUrl(baseUrl, { txid?, txids? })`, 1–32 × 64-hex. The
+   pane journals the reply server-side, consumes the evidence once, and at
+   flow end navigates to your return link.
+4. After a **proven** no-broadcast, reopen the pane without evidence: the
+   same journaled request is offered again. Never resend on ambiguity.
 
-### Stage 2 — deep-link handoff (DRAFT, unfrozen)
-
-A fast-follow, additive protocol removes the copy/paste step: the pane emits
-a handoff link carrying the payment request, your wallet confirms natively,
-signs with its own wallet core, and broadcasts; the resume link carries
-advisory txid(s) back to the pane. A **draft, unfrozen codec** ships in the
-SDK for early review — the encoding may change, and pane-side conformance is
-NOT claimed:
-
-- `parseZecSendHandoffUrl(url, { sessionRef })` parses a pane → wallet
+- `parseZecSendHandoffUrl(url, { sessionRef })` parses the pane → wallet
   handoff link (dedicated query params on YOUR registered scheme:
   `sessionRef`, `requestId`, transparent `address`, canonical integer
-  `amountZat`, optional `memo`). It fails closed on session mismatch,
-  malformed parameters, and non-canonical amounts, and returns a
-  `ZecSendRequestPayload`-shaped request — so the existing `sendStore`
-  claim/journal semantics apply unchanged (exactly-once, replay-safe).
-- `buildZecSendResumeUrl(baseUrl, { txid?, txids? })` appends advisory txid
-  evidence (1–32 × 64-hex) to an existing pane/return URL.
+  `amountZat`, optional `memo` — the deployed pane sends none). It fails
+  closed on session mismatch (`SessionMismatch`), duplicated or malformed
+  parameters (`SchemaViolation`), non-canonical amounts (`InvalidAmount`),
+  and unparseable input (`InvalidReturnUrl`); a trailing `#fragment` is
+  ignored. The output is `ZecSendRequestPayload`-shaped — the existing
+  `sendStore` claim/journal semantics apply unchanged.
+- `buildZecSendResumeUrl(baseUrl, { txid?, txids? })` appends the advisory
+  txid evidence params to an existing pane/return URL; the 2048-character
+  deep-link bound binds first.
 
 Trust model: deep links are spoofable by design. The parsed handoff is a
 payment **request** — your wallet's native confirmation sheet remains the
@@ -699,6 +736,9 @@ evidence the pane reconciles; the ticketed status endpoint stays
 authoritative. Draft wire vectors live in `fixtures/psp-v1/draft/`
 (explicitly excluded from the frozen PSP-v1 conformance set). Do not build
 production flows on this encoding before it freezes.
+
+Attribution ("Powered by 0xramp · P2P.me") is required at the ramp entry
+point in this mode too.
 
 ## 10. Local test checklist (sandbox)
 
@@ -751,6 +791,10 @@ From `partner-readiness.md` — required before enabling a live wallet adapter:
 - [ ] Real iOS and Android devices pass initial-load/redirect/popup origin locks,
       passkeys, foreground/background, registered return links, and the agreed
       bank/browser handoff. Native fetch refuses API redirects.
+- [ ] Browser-hosted mode (if you ship it): real devices complete the
+      journaled handoff link → native wallet send → resume-link evidence →
+      one end-of-flow return navigation, and the wallet refuses a forged
+      handoff (`SessionMismatch`).
 - [ ] A controlled real session proves both Zcash deposit and authoritative fiat
       settlement, including failure, expiry/late deposit, and interrupted return.
 - [ ] Protocol/fixture CODEOWNERS approved the wire surface before merge.

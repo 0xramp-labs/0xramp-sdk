@@ -8,7 +8,10 @@ golden-fixture loader (`src/protocol/fixtures.test.ts` reads only top-level
 `*.json` files), `fixtures/psp-v1/manifest.json` does not list it, and
 pane-side conformance is **not** claimed. The encoding may change before it
 freezes; freezing waits on the partner's renamed return scheme and confirmed
-wallet send API.
+wallet send API. The deployed pane (0xramp-app v2.0.0, 2026-11-30) emits this
+encoding in its browser-hosted SELL handoff — without the optional `memo`
+parameter; the exclusion from the frozen conformance set stands until the
+codec freezes.
 
 ## Vector shape
 

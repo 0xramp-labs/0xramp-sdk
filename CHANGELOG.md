@@ -21,11 +21,9 @@ All notable changes to this project are documented here. Format based on
   cannot serve (no WebAuthn on Android WebView; iOS WKWebView would need a
   `webcredentials` association file 0xramp does not serve). The partner guide
   gains a "Browser-hosted pane (mobile and web hosts)" recipe (create → open
-  → return link → authoritative status, stage-1 SELL without any bridge) —
-  **planned
-  pane-side work, not yet live in the deployed pane** (no QR/copy outside a
-  native WebView; no return-link navigation yet; the guide marks the current
-  state); DESIGN and SPEC name the hosting modes.
+  → return link → authoritative status, SELL without a bridge) —
+  **shipped in the deployed pane since 0xramp-app v2.0.0**; DESIGN and SPEC
+  name the hosting modes.
 - Draft zec-send deep-link handoff codec for that mode — **unfrozen, pending
   partner confirmation; encoding may change and pane-side conformance is not
   claimed**: `parseZecSendHandoffUrl` (pane → wallet payment request; the
@@ -45,6 +43,18 @@ All notable changes to this project are documented here. Format based on
 
 ### Changed
 
+- Documentation refresh for 0xramp-app v2.0.0 (2026-11-30): the deployed pane
+  performs the browser-hosted SELL path — a journaled handoff link on the
+  wallet's registered return scheme (`sessionRef`, `requestId`, `address`,
+  `amountZat`; no `memo`), a re-offer of an unanswered request on pane
+  reload, advisory `txid`/`txids` resume evidence journaled server-side
+  before the sheet can close, and one return navigation per terminal
+  outcome (`settled`/`failed`/`cancelled`; a reversible `expired` does not
+  navigate). No QR/copy fallback ships in that mode and partner panes stay
+  SELL-only. The README, SPEC, DESIGN (plus a Rift one-liner), partner
+  guide §9, web-host example, readiness gates, and draft-vector README now
+  describe the shipped flow; the SDK draft handoff codec stays
+  DRAFT/unfrozen; no code, schema, or frozen fixture changes.
 - Partner guide corrections: the iOS initial-load attribution is fixed
   (CHANGELOG 0.0.1 recorded the iOS gap; the guide wrongly attributed it to
   Android — the create/restore origin lock already covers the initial load),

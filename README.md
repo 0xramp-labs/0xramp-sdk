@@ -96,8 +96,10 @@ ramp.restoreSession(await secureSessionStorage.load());
 
 On mobile the design target is to skip the WebView: open
 `session.sessionUrl` in the system browser (browser-hosted mode, no bridge)
-and resume via your return scheme. The deployed pane does not yet implement
-this path (no QR/copy outside a WebView; no returnUrl navigation) — see
+and resume via your return scheme. The deployed pane (0xramp-app v2.0.0)
+implements this path — a journaled handoff link on your registered return
+scheme, advisory `txid`/`txids` resume evidence, and one return navigation
+at flow end (SELL only). See
 [Browser-hosted pane (mobile and web hosts)](docs/partner-guide.md#9-browser-hosted-pane-mobile-and-web-hosts)
 for the current state.
 
