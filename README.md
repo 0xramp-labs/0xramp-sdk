@@ -94,14 +94,14 @@ bridge.close();
 ramp.restoreSession(await secureSessionStorage.load());
 ```
 
-On mobile the design target is to skip the WebView: open
-`session.sessionUrl` in the system browser (browser-hosted mode, no bridge)
-and resume via your return scheme. The deployed pane (0xramp-app v2.0.0)
-implements this path — a journaled handoff link on your registered return
-scheme, advisory `txid`/`txids` resume evidence, and one return navigation
-at flow end (SELL only). See
+On mobile, skip the WebView: open `session.sessionUrl` in the system browser
+(browser-hosted mode, no bridge). In that mode the deployed pane
+(0xramp-app v2.0.0) hands the journaled send request to your app on your
+registered return link, records the transaction evidence your app brings
+back on the pane address, and returns to your app on the registered link
+once at flow end (SELL only) — see
 [Browser-hosted pane (mobile and web hosts)](docs/partner-guide.md#9-browser-hosted-pane-mobile-and-web-hosts)
-for the current state.
+for the contract and which deployment carries it.
 
 `myWallet`, storage and UI methods above are partner-owned ports. An approved
 send returns `{ txid }`; use `{ cancel: true, reason }` only when no broadcast
