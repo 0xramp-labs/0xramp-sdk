@@ -815,9 +815,6 @@ status endpoint stays authoritative. Draft wire vectors live in `fixtures/psp-v1
 (explicitly excluded from the frozen PSP-v1 conformance set). Do not build
 production flows on this encoding before it freezes.
 
-Attribution ("Powered by 0xramp · P2P.me") is required at the ramp entry
-point in this mode too.
-
 ## 10. Local test checklist (sandbox)
 
 The sandbox pane (`sandbox/sandbox-pane.html`) supplies synthetic browser and
