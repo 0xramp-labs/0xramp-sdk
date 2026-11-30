@@ -97,10 +97,6 @@ install or launch Expo, React Native or Electron.
 - [ ] Real iOS and Android devices pass initial-load/redirect/popup origin
   locks, passkeys, foreground/background, registered return links and the
   agreed bank/browser handoff. Native fetch must refuse API redirects.
-- [ ] Browser-hosted mode (if you ship it): real devices complete the
-  journaled handoff link → native wallet send → resume-link evidence → one
-  end-of-flow return navigation, and the wallet refuses a forged handoff
-  (`SessionMismatch`).
 - [ ] A controlled real session proves both Zcash deposit and authoritative
   fiat settlement. Test failure, expiry/late deposit and interrupted return.
 - [ ] Protocol/fixture CODEOWNERS approve this wire addition before merge.
