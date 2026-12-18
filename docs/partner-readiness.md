@@ -68,6 +68,10 @@ install or launch Expo, React Native or Electron.
   guidance for choosing drill amounts — not a server-enforced floor.
 - Drill coverage: settle, fail, expiry/late deposit, interrupted return.
 
+**SDK availability:** the browser-handoff helpers and full mobile/web-host
+recipes below require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+See the [partner guide prerequisites](partner-guide.md#1-prerequisites).
+
 ## Required before enabling a live wallet adapter
 
 - [ ] 0xramp issues the partner ID, exact API/pane origins and enabled corridor.

@@ -153,8 +153,8 @@ All notable changes to this project are documented here. Format based on
   bypasses (CVE-2026-105483, CVE-2026-106069), DNS `resolve` truncation
   (CVE-2026-105482) and more, and refresh the embedded CA store for the eMudhra
   intermediate-CA compromise. Hosts on 24.x should run `>=24.22.1`. The SDK core
-  contains no network client of its own (no fetch/undici surface in `src/`), so
-  this is a runtime-floor change for hosts and CI, not an SDK code fix:
+  bundles no network stack; it uses the platform or injected Fetch API, so this
+  is a runtime-floor change for hosts and CI, not an SDK code fix:
   the patched runtime matters wherever the SDK runs inside an app that does
   talk to the network.
 - **CI now runs on patched lines only:** matrix moved from Node 20/22 to

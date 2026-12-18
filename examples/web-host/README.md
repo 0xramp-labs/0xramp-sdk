@@ -5,6 +5,10 @@ return link → authoritative status. No build tooling, no dependencies, no
 install step. This is integration reference code for web partners (a top-level
 popup under the visible `0xramp.app` origin), not a production page.
 
+**Availability:** this example and the full browser-hosted recipe require the
+default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`. See the
+[partner guide prerequisites](../../docs/partner-guide.md#1-prerequisites).
+
 Popup mode is **bridge-less** (partner guide §9): there is no pane bridge. The
 pane still hands its send request to the registered return URL, and this
 example has no wallet adapter: it reports that link instead of serving it, so
@@ -29,9 +33,11 @@ a development setting; issued HTTPS origins are required for partner sessions.
 - **Sandbox mode** (default): exercises the full controller lifecycle with a
   synthetic session pointing at the sandbox pane and a scripted status
   sequence (`created → user-active → settled`). "Simulate return link" plays
-  the pane-side returnUrl navigation the deployed pane (0xramp-app v2.0.0)
-  performs at flow end (confirm the deployment you target — see the partner
-  guide §9 Pane readiness).
+  the pane-side returnUrl navigation performed at flow end for the releases in
+  the [compatibility matrix](../../docs/partner-guide.md#compatibility-matrix):
+  0xramp-app v2.0.0 is the initial deployed baseline, and v2.2.0 is assessed
+  compatible from release review, not independently certified. Confirm the
+  deployment you target.
 - **Live mode**: requires issued configuration (partner ID, API origin,
   pane origins). Session create/status hit the real hosted API. Live failures
   surface as errors and are never replaced with synthetic success.
@@ -60,9 +66,11 @@ a development setting; issued HTTPS origins are required for partner sessions.
   links by exact origin and path.
 - Partners receive no secret API key (public partner ID + origins only) —
   see the partner guide §1.
-- The deployed pane (0xramp-app v2.0.0) hands the send request to the host on
-  the registered `returnUrl` (a link carrying `requestId`) and navigates back
-  on it at flow end; this host has no wallet adapter, so it reports a handoff
-  link instead of serving it, shows no deposit QR outside a WebView, and
-  status polling stays the receipt path. Confirm the deployment you target.
+- For the releases in the [compatibility matrix](../../docs/partner-guide.md#compatibility-matrix),
+  the pane hands the send request to the host on the registered `returnUrl`
+  (a link carrying `requestId`) and navigates back on it at flow end; this host
+  has no wallet adapter, so it reports a handoff link instead of serving it,
+  shows no deposit QR outside a WebView, and status polling stays the receipt
+  path. This is a release/compatibility assessment, not deployed-pane
+  certification; confirm the deployment you target.
   See [pilot gates](../../docs/partner-readiness.md).

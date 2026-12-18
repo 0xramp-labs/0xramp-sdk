@@ -43,6 +43,10 @@ deployment. The initial source, navigation and message URL use the same client
 origin policy. Popups/subframes and arbitrary external schemes are refused;
 bank/browser handoff requires a separately validated host flow.
 
+**Availability:** this handoff path and its helpers require the default branch's
+**Unreleased** SDK; they are not in tagged SDK `0.0.3`. See the
+[partner guide prerequisites](../../docs/partner-guide.md#1-prerequisites).
+
 `host.ts` persists creation intent and the full session, restores tickets,
 attaches before load, detaches on close and checks authoritative status on
 resume, foreground, return link, handoff link and advisory result. A handoff
