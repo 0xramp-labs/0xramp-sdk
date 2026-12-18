@@ -1,6 +1,6 @@
 # @0xramp/sdk
 
-TypeScript SDK for wallet apps that want to offer 0xramp ZEC ↔ local-fiat ramps (Pix, UPI, …) by hosting **`0xramp.app`** in an embedded WebView — origin visible, always. On mobile the pane can instead open in the **system browser** (browser-hosted mode; required for passkey-first products).
+TypeScript SDK for wallet apps that want to offer 0xramp ZEC ↔ local-fiat ramps (Pix, UPI, …) by hosting **`0xramp.app`** in an embedded WebView. Origin visible, always. On mobile the pane can instead open in the **system browser** (browser-hosted mode; required for passkey-first products).
 
 Your wallet signs **only** ZEC sends from its own wallet core. Everything else — identity (passkeys), the Base account, P2P.me orders, quotes, limits, fraud screening, fiat payout — runs inside `0xramp.app`, unchanged.
 
@@ -95,13 +95,16 @@ ramp.restoreSession(await secureSessionStorage.load());
 ```
 
 On mobile, skip the WebView: open `session.sessionUrl` in the system browser
-(browser-hosted mode, no bridge). In that mode the deployed pane
-(0xramp-app v2.0.0) hands the journaled send request to your app on your
-registered return link, records the transaction evidence your app brings
-back on the pane address, and returns to your app on the registered link
-once at flow end (SELL only) — see
-[Browser-hosted pane (mobile and web hosts)](docs/partner-guide.md#9-browser-hosted-pane-mobile-and-web-hosts)
-for the contract and which deployment carries it.
+(browser-hosted mode, no bridge). In that mode the pane hands the journaled
+send request to your app on your registered return link, records the
+transaction evidence your app brings back on the pane address, and returns to
+your app on the registered link once at flow end (SELL only). The
+[compatibility matrix](docs/partner-guide.md#compatibility-matrix) records
+v2.0.0 as the initial deployed browser-handoff baseline and v2.2.0 as assessed
+compatible: its release review identified no Partner SDK
+PSP-v1/browser-handoff wire-contract change. This is not deployed-pane
+certification; confirm the target deployment and retain the fixture, live, and
+real-device verification gates in the guide.
 
 `myWallet`, storage and UI methods above are partner-owned ports. An approved
 send returns `{ txid }`; use `{ cancel: true, reason }` only when no broadcast
