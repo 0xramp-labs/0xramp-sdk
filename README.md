@@ -94,6 +94,16 @@ bridge.close();
 ramp.restoreSession(await secureSessionStorage.load());
 ```
 
+`environment: "production"` selects the hosted API environment; it is not a
+production-readiness certification and does not remove the warning above or any
+live-pilot/go-live gate. The SDK bundles no network stack; it uses the platform
+Fetch API or an injected `fetch`.
+
+**Availability:** the browser-handoff helpers and full mobile/web-host recipes
+require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+See the [prerequisites](docs/partner-guide.md#1-prerequisites) and
+[compatibility matrix](docs/partner-guide.md#compatibility-matrix).
+
 On mobile, skip the WebView: open `session.sessionUrl` in the system browser
 (browser-hosted mode, no bridge). In that mode the pane hands the journaled
 send request to your app on your registered return link, records the

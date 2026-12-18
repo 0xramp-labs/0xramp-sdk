@@ -79,7 +79,10 @@ Your wallet app (host)              0xramp.app pane (WebView)        0xramp host
 
 ## 3. Environment configuration
 
-Two environments: `"production"` and `"staging"`.
+Two hosted API environment selectors: `"production"` and `"staging"`.
+`environment: "production"` selects the hosted API environment; it is not a
+production-readiness certification and does not remove the package warnings or
+any live-pilot/go-live gate.
 
 | | API base URL | Pane origins |
 |---|---|---|
@@ -107,6 +110,10 @@ const ramp = createRampClient({
   // optional: locale ("pt" | "en" | "es" | "hi" | "id"), logger, fetch
 });
 ```
+
+The SDK bundles no network stack; it uses the platform Fetch API or an injected
+`fetch`. That platform/injected implementation performs the actual network I/O
+and must honor the request policy below.
 
 Rules enforced by the client:
 
@@ -511,14 +518,21 @@ across-bridge replays come from the durable journal.
 
 ## 8. Errors and recovery
 
+The Partner SDK session API consists of `POST /api/partner/v0/sessions`
+(`createSession`), `GET /api/partner/v0/sessions/:sessionRef` (`getStatus`), and
+`GET /api/partner/v0/sessions/:sessionRef/send-request`
+(`getRecordedZecSendRequest`, also used by `verifyZecSendHandoff`). Each request
+uses `redirect: "error"`; `requestTimeoutMs` bounds the fetch and response-body
+parsing.
+
 Branch on `error.code` (all SDK errors extend `PspError`), never on message text.
 
 | Code | Typical cause | What to do |
 |---|---|---|
 | `ConfigError` | bad client config, missing ticket, unknown request in manual reply | fix config; pass `statusTicket` explicitly or restore first |
-| `ApiError` | non-2xx from the hosted API (`.status` holds the HTTP code) | surface; do not blindly retry |
-| `PartnerQuotaExceeded` | HTTP 429 | back off |
-| `NetworkUnavailable` | timeout or unreachable API, incl. body read | the request is unresolved — reconcile before any retry |
+| `ApiError` | non-2xx other than 429, including 503 (`.status` holds the HTTP code) | surface; do not blindly retry |
+| `PartnerQuotaExceeded` | HTTP 429 | surface; no retry delay or response metadata is exposed |
+| `NetworkUnavailable` | redirect/fetch failure or timeout, including during response-body parsing | the request is unresolved — reconcile before any retry |
 | `SchemaViolation` | bad API/bridge payload, journal conflicts | fail closed; reconcile |
 | `OriginLockViolation` | URL outside configured pane origins | refuse; never wrap the origin in your domain |
 | `SessionMismatch` | bridge message for another session | dropped; investigate before resuming |
@@ -526,6 +540,18 @@ Branch on `error.code` (all SDK errors extend `PspError`), never on message text
 | `InvalidReturnUrl` | unparseable return link | ignore the link; reconcile via status |
 | `InvalidAmount` | non-canonical money value | fix the input; never use floats |
 | `HandoffRefused` | a handoff link is not the recorded send request, or it can no longer be sent (`.reason`) | show nothing to the wallet; check status |
+
+`PartnerQuotaExceeded` has no public HTTP status, response-header, or retry
+metadata. These calls expose no response headers, including `Retry-After`.
+The SDK has no explicit response-byte cap; response handling provides
+JSON/schema validation and the configured timeout, not a byte limit.
+
+**Outside the Partner SDK contract:** standalone-app NEAR/Rift/Simple-KYC
+admission budgets, their associated 60-second and 5-second `Retry-After`
+values, upstream Rift HTTP 429 normalization to HTTP 503 with
+`rift_rate_limited`, and 256-KiB/64-KiB proxy caps are app/proxy behavior. Do
+not apply those values to the partner-session routes above or use them as
+Partner SDK retry guidance.
 
 There are **no automatic retries** anywhere in the SDK. A timed-out create may
 have succeeded server-side — reconcile, then optionally reuse a persisted

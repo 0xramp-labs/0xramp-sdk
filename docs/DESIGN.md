@@ -21,7 +21,7 @@ Partner wallet app                0xramp.app (pane, in WebView)          0xramp 
 - **SELL (ZEC → fiat):** the pane reserves a NEAR Intents deposit route and asks the host (via the bridge) to send the exact ZEC amount to a transparent deposit address. The host's wallet signs that send — **the only signature the partner ever makes**. The pane's Base account then escrows the converted USDC on the P2P.me protocol and delivers the user's encrypted payout key to the merchant, who pays the fiat rail (Pix, UPI, …).
 - **BUY (fiat → ZEC):** the pane creates everything; the user pays the merchant on the fiat rail from their bank app; ZEC is delivered to the transparent address the host provided; the host watches its own chain view.
 - **Trust boundaries:** bridge payloads are **advisory**; authoritative partner-visible state is the ticketed status endpoint plus the partner's own view of the Zcash chain. Capability tokens and payout key material never leave the pane. Hosts must lock WebView navigation to 0xramp origins and never obscure the origin.
-- **Target recovery paths:** WebView passkey/bank failures fall back to the browser-hosted mode below — a supported hosting mode, not just a recovery rung. In that mode the deployed pane (0xramp-app v2.0.0) hands the journaled send request to the host on the registered return link, takes the evidence back on its own address and navigates back once at flow end; there is no QR/copy fallback (confirm the deployment you target). Real-device verification is still required; the SDK alone does not implement or prove device behavior. After an uncertain broadcast, reconcile before considering manual paste-to-send or another request.
+- **Target recovery paths:** WebView passkey/bank failures fall back to the browser-hosted mode below — a supported hosting mode, not just a recovery rung. In that mode the pane hands the journaled send request to the host on the registered return link, takes the evidence back on its own address and navigates back once at flow end; there is no QR/copy fallback. The [compatibility matrix](./partner-guide.md#compatibility-matrix) records 0xramp-app v2.0.0 as the initial deployed baseline and v2.2.0 as assessed compatible from release review, not independently certified; confirm the deployment you target. Real-device verification is still required; the SDK alone does not implement or prove device behavior. After an uncertain broadcast, reconcile before considering manual paste-to-send or another request.
 - **Invariants:** integer-unit money math everywhere; server-authoritative corridors and limits (fail-closed when limits read zero); read-only reconciliation ("escalate, never terminalize"); attribution "Powered by P2P.me".
 
 ### Hosting modes
@@ -31,6 +31,10 @@ The WebView recipe above is the default for desktop hosts. On mobile, the pane m
 ### Deep-link handoff trust model
 
 Return deep-links and handoff links are **spoofable by design** — any app on the device can open a registered scheme. Txid evidence carried on a wallet→pane resume link is **advisory**; correlation and exactly-once semantics come from the durable, wallet-scoped send journal keyed by `(sessionRef, requestId)`, and the wallet's **native confirmation sheet is the approval gate** — the SDK never signs. No settlement or status decision ever trusts a link, and a handoff link reaches the native sheet only after `verifyZecSendHandoff` matched it against the request 0xramp recorded for the session and the server called that request sendable, read with the status ticket the pane never holds.
+
+**Availability:** the browser-handoff helpers and full mobile/web-host recipes
+require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+See the partner guide [prerequisites](./partner-guide.md#1-prerequisites).
 
 ## Layering & future
 

@@ -26,6 +26,11 @@ const ramp = createRampClient({
 });
 ```
 
+`environment: "production"` selects the hosted API environment; it is not a
+production-readiness certification and does not remove the status warning or any
+live-pilot/go-live gate. The SDK bundles no network stack; it uses the platform
+Fetch API or an injected `fetch`.
+
 ## The five functions
 
 ```ts
@@ -127,6 +132,11 @@ Rules enforced by the SDK bridge:
 
 ## Draft surface (unfrozen): browser-hosted handoff
 
+**Availability:** every helper in this section and the full mobile/web-host
+recipes require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+See the [prerequisites](./partner-guide.md#1-prerequisites) and
+[compatibility matrix](./partner-guide.md#compatibility-matrix).
+
 **Draft — pending partner confirmation; the encoding may change.** For the
 browser-hosted mode, the SDK ships a draft deep-link handoff codec
 (root and `@0xramp/sdk/session`: `parseZecSendHandoffUrl`,
@@ -178,6 +188,16 @@ the approval gate and the ticketed status endpoint stays authoritative.
 
 - **Amounts.** All money values are canonical decimal strings or integer-unit strings (`amountZat`: zatoshi, 10⁻⁸ ZEC). Never floats. Fiat/USDC legs use 6-decimal units.
 - **Errors.** A stable enum: `UnsupportedProtocolVersion`, `OriginLockViolation`, `SessionMismatch`, `SchemaViolation`, `PartnerQuotaExceeded`, `NetworkUnavailable`, `HandoffRefused`, …
+- **Partner API errors and app/proxy boundary.** Partner-session calls map HTTP
+  429 to `PartnerQuotaExceeded` and every other non-2xx response, including 503,
+  to `ApiError` with public `.status`; response headers/`Retry-After` are not
+  exposed, there are no automatic retries, and there is no explicit response-byte
+  cap. See the canonical [Errors and recovery](./partner-guide.md#8-errors-and-recovery).
+  The standalone-app NEAR/Rift/Simple-KYC admission budgets, associated
+  60-second and 5-second `Retry-After` values, upstream Rift HTTP 429
+  normalization to HTTP 503 with `rift_rate_limited`, and 256-KiB/64-KiB proxy
+  caps are outside the Partner SDK contract; never apply them to partner-session
+  routes.
 - **Advisory results.** Never make an irreversible decision on bridge or deep-link data. Authoritative signals: the ticketed status endpoint (`getStatus`) and your own view of the Zcash chain. Return deep-links are spoofable by design.
 - **Origin lock.** Lock WebView navigation to 0xramp origins and never obscure the origin. RN WebView `postMessage` carries no origin — messages are only accepted while the navigation-lock invariant holds (checklists in the partner guide).
 - **Redaction.** The SDK logger redacts `statusTicket` and hashes/omits `sessionRef`. Treat the `sessionRef + statusTicket` pair as bearer data: it grants read-only access to the session status and to the recorded send request (deposit address, exact amount, request id, deadline) until retention ends. Keep it on the device or handle it like payment data.
