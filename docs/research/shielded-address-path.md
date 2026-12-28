@@ -1,7 +1,7 @@
 # Shielded address path research
 
 **Date:** 2026-12-28  
-**Revision:** 2  
+**Revision:** 3  
 **Status:** Research, not shipped support  
 **Grant:** [Zcash Community Grants #454](https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/454)  
 **Tracking issue:** [0xramp-sdk #9](https://github.com/0xramp-labs/0xramp-sdk/issues/9)  
@@ -26,6 +26,10 @@ The rest of this document explains the protocol changes, the evidence and its li
 This is the M3 deliverable named in ZCG #454: "Shielded-first delivery research published (constraints of the current hop, options, roadmap, explicit non-goals)".
 
 The grant also requires research, a recap, and a report on the Zcash Forum. This repository artifact can be linked from that required Forum publication. Forum posting is outside this change. The public grant discussion is on the [0xramp grant application thread](https://forum.zcashcommunity.com/t/grant-application-0xramp-zec-payments-and-wallet-integrations-revision-of-408/57892).
+
+## AI-assisted research attribution
+
+Kimi K3.1 Pro supported orchestration, source review, and document editing. DeepSeek 4.1 Flash 1214 supported research assistance. Grok provided external review and research leads. Vini reviewed and directed the revisions. These roles describe research assistance, not independent proof or production endorsement. The evidence labels in this document distinguish directly checked sources from attributed review input.
 
 ## 1. Executive answer
 
@@ -135,15 +139,15 @@ All external sources in this section were accessed on 2026-12-28 unless a differ
 | Official integrator source and release notes | Commit-pinned Zingo source, Zingo releases, dated ZODL source observations | What an implementation attempted at a specific revision and what its authors later announced | App-store availability, production deployment, backend address uniqueness, or on-chain receipt |
 | Vendor support claims | ZODL support articles | The vendor's published instructions and product claims at the article-update date | Independent proof of deployment, absence of intermediate steps, or actual pool landing |
 | Secondary analysis | L2BEAT's Zcash and NEAR Intents report | An independent description of the named reference implementation and its risks | Primary connector-code behavior, ZODL behavior, or 0xramp behavior |
-| External review inputs and research leads | Review comments and proposed follow-up checks | Questions, contradictions, missing evidence, and areas requiring primary confirmation | Verified protocol, deployment, privacy, or provider facts without supporting evidence |
+| External review inputs and research leads | Grok-attributed quotations, source references, and proposed follow-up checks | Valuable attributed review evidence, questions, contradictions, missing evidence, and areas requiring primary confirmation | Independent verification, deployed behavior, or provider facts without supporting evidence |
 
 ### 4.1 NEAR, 1Click, and SwapKit
 
-- The official [NEAR chain-support page](https://docs.near-intents.org/resources/chain-support) and [chain-address-support page](https://docs.near-intents.org/near-intents/chain-address-support) currently give the same ZEC guidance: transparent addresses only. Neither page reproduced an official partial-support entry for `u1` at the access date. This does not establish that no earlier version of either page existed.
+- **Independently verified:** An independent re-fetch on 2026-12-28 again found that the official [NEAR chain-support page](https://docs.near-intents.org/resources/chain-support) and [chain-address-support page](https://docs.near-intents.org/near-intents/chain-address-support) render identical `Supported Chains` content for ZEC, including `Partially supported - Transparent addresses only` and `ZEC (Zcash, transparent only)`, with no unified-address or `u1` wording. No last-update metadata was visible in the inspected rendering. This does not establish that no earlier version of either page existed. Grok's latest claim of current inconsistency between the pages was not reproduced, and its earlier second-page fetch is not evidence of current drift.
 - Generic OpenAPI schemas and client-side address validators still do not establish deployed support. A validator can accept an address family that a particular asset, route, quote, refund, or operational deployment rejects. The pinned official client evidence retained from v1 is therefore evidence of client validation only.
-- The official [SwapKit Zcash guide](https://docs.swapkit.dev/guides/chain-specific-guides/zcash-shielded-and-unified-addresses) says that `u1` is supported as sender, refund, and destination, while raw `zs` is unsupported. It says a NEAR paid address must carry an Orchard receiver and that NEAR pays that receiver even when a transparent receiver is also present. This is integrator and provider-specific guidance. It does not establish Ironwood landing, current 0xramp behavior, or universal NEAR behavior.
+- **Independently verified integrator guidance:** The official [SwapKit Zcash guide](https://docs.swapkit.dev/guides/chain-specific-guides/zcash-shielded-and-unified-addresses) says that `u1` is supported as sender, refund, and destination, while raw `zs` is unsupported. It states `NEAR can't pay Sapling, and pays the Orchard receiver even when the address also offers a transparent one`. This is integrator and provider-specific guidance. It does not establish Ironwood landing, current 0xramp behavior, or universal NEAR behavior.
 - SwapKit's [NEAR Intents marketing page](https://www.swapkit.dev/near-intents/) instead describes transparent-address support through NEAR and `u1` support through Maya. That conflicts with the guide's route description. The marketing page is useful only to demonstrate route-specific or version-specific claims; it cannot resolve the conflict.
-- The official [1Click confidential-settlement changelog](https://docs.near-intents.org/changelog/entries/2026-10-27-1click-confidential) says settlement moved to the NEAR Private Shard on 2026-10-27. It says quote, status, and deposit APIs remain unchanged, `nearTxHashes` contains shield and unshield hashes instead of one swap hash, and swap data remains available on Explorer. This is not evidence of shielded ZEC settlement and is not a blanket privacy guarantee.
+- **Independently verified:** The official [1Click confidential-settlement changelog](https://docs.near-intents.org/changelog/entries/2026-10-27-1click-confidential) says settlement moved to the NEAR Private Shard on 2026-10-27. It says quote, status, and deposit APIs remain unchanged and states `nearTxHashes has no hash for the swap. It has the hashes for the shield and the unshield instead`. Swap data remains available on Explorer. This is not evidence of shielded ZEC settlement and is not a blanket privacy guarantee.
 - No inspected official NEAR evidence establishes deployed Orchard-over-transparent receiver selection or proves that transparent fallback is disabled. Those behaviors require written provider confirmation and deployed canary evidence.
 
 ### 4.2 Zingo integrator case study
@@ -162,20 +166,46 @@ The following findings are bounded to that merged revision:
 
 Additional version boundaries matter:
 
-- The PR states that a real NEAR refund to a Unified Address was untested. Source support for `refundAddress` must not be presented as a tested refund result.
+- **Independently verified PR text and test scope:** [PR 1969](https://github.com/zingolabs/zingo-mobile/pull/1969) asserts `NEAR pays the Orchard receiver, and the ZEC lands in Ironwood` and reports SwapKit route and order acceptance. The same PR explicitly says `no deposit sent` and that a real NEAR refund to a Unified Address was untested. The Ironwood statement is the PR author's assertion, not an on-chain result. The verified evidence is route construction and API acceptance, not on-chain settlement or tested refund behavior. Source support for `refundAddress` must not be presented as a tested refund result.
 - At this 3.1.0-era revision, certain SwapKit Unified Address 4xx responses other than 429, or memo-too-long errors, caused a retry using the quoted transparent address. This is a version-specific anti-pattern, not a claim about current Zingo. It demonstrates why automatic transparent fallback must be prohibited explicitly.
-- The later official [`zingo-3.1.1-326` release](https://github.com/zingolabs/zingo-mobile/releases/tag/zingo-3.1.1-326) says NEAR purchases and refunds use fresh Unified Addresses without a Sapling receiver, referencing `e54d7d6` and `0d3c50d`. This establishes release-note direction only. It is not new source inspection or deployment proof.
+- **Independently verified at the release tag:** The official [`zingo-3.1.1-326` release](https://github.com/zingolabs/zingo-mobile/releases/tag/zingo-3.1.1-326) has release commit [`93070bec37b4efd0eb5fed02a740b015917a5fcc`](https://github.com/zingolabs/zingo-mobile/commit/93070bec37b4efd0eb5fed02a740b015917a5fcc) and was published on 2026-12-16. Its notes say that NEAR purchases and refunds use fresh Unified Addresses without a Sapling receiver. At that exact tag, [`app/swap/SwapService.ts`](https://github.com/zingolabs/zingo-mobile/blob/93070bec37b4efd0eb5fed02a740b015917a5fcc/app/swap/SwapService.ts) and [`app/swap/shieldedPurchase.ts`](https://github.com/zingolabs/zingo-mobile/blob/93070bec37b4efd0eb5fed02a740b015917a5fcc/app/swap/shieldedPurchase.ts) still retry with the quoted transparent address pair for SwapKit Unified Address responses with status `>= 400` and `< 500`, except `429`, and for memo-too-long errors. This verifies the release-tag tree only, not app-store deployment, a binary, or current `dev` or `main` behavior.
+- No official on-chain canary link was located in the inspected release and tag material. This is a bounded absence in that material, not proof that no canary exists.
 - [zingolib](https://github.com/zingolabs/zingolib) is relevant Rust light-wallet SDK and Unified Address FFI technology. It is not an indexer. [zaino](https://github.com/zingolabs/zaino) and [zingod](https://github.com/zingolabs/zingod) are receipt, indexing, and light-wallet infrastructure, not Unified Address generators. None of these projects is proposed here as a new 0xramp dependency.
 
 ### 4.3 ZODL vendor material and current source observations
 
-- [ZODL article 26](https://support.zodl.com/article/26-swapping-into-zec), updated 2026-09-06, claims a direct fresh shielded destination when swapping into ZEC through NEAR. This is a vendor product claim. It does not independently prove deployment or the absence of intermediate steps.
+- **Vendor wording, not route proof:** [ZODL article 26](https://support.zodl.com/article/26-swapping-into-zec), updated 2026-09-06, says `deposited directly to a fresh shielded address in Zodl`. This wording is retained as the vendor's product claim, not independently verified route, deployment, intermediate-step, or pool evidence.
 - [ZODL article 36](https://support.zodl.com/article/36-shielding-transparent-zec), updated 2026-10-19, separately describes transparent receipt followed by internal Orchard shielding, with 0.001 ZEC and 10 confirmations. The two articles describe different flows and must not be merged into one claim. Article 26 does not prove that article 36's transparent-receive flow never occurs.
 - The mutable `zodl-android` `main` source checked on 2026-12-28 uses `UnifiedAddressRequest.Orchard`, contains comments describing newly created addresses as Orchard-only without Sapling, and creates fresh destination and refund addresses in `RequestSwapQuoteUseCase`. This is a dated, mutable, unpinned source observation, not a release or deployment claim. The historical `99bd8b324b8e8ae33b296a99def165023fded6c0` pin, where cited in v1, remains evidence only of that older source state. Current NEAR quote code was not re-fetched.
 
-### 4.4 L2BEAT secondary analysis
+### 4.4 Near-One primary connector review and L2BEAT secondary applicability
 
-[L2BEAT's Zcash and NEAR Intents report](https://l2beat.com/privacy/projects/zcash-near-intents) is secondary analysis, and its reference application is Vizor, not ZODL. The bounded statement is: **L2BEAT reports about its Vizor reference flow**.
+#### Primary Near-One connector code
+
+**Independently verified:** The primary review is bounded to Near-One [`btc-bridge` commit `4711c2f1d035a208464b9729bb24e45ed9ab7831`](https://github.com/near-one/btc-bridge/commit/4711c2f1d035a208464b9729bb24e45ed9ab7831). It establishes code behavior at that revision only, not deployment, route use, or applicability to Vizor, ZODL, or 0xramp.
+
+- [`orchard_policy.rs` L11-L15](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs#L11-L15) defines `BRIDGE_OVK` as `[0u8;32]`, a public fixed all-zero outgoing viewing key. The source comments are `Bridge OVK used to recover outputs for policy checks.` and `Hardcoded to all zeroes for now; can be made configurable later.` The verified constants and reference are:
+
+  ```text
+  BRIDGE_OVK = [0u8;32]
+  EXPECTED_ACTIONS_NUMBER = 1
+  recover_output_with_ovk(0, ...)
+  ```
+
+  The call reference is part of the recovery behavior described below, not a claim that this abbreviated rendering is the complete source line.
+- For an absent optional bundle, [`orchard_policy.rs` L37-L81](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs#L37-L81) returns `Ok(None)`. Otherwise, it handles a v5 or v6/Ironwood bundle, rejects an empty action set, requires exactly one action, recovers output index `0` with the all-zero OVK, rejects recovery failure or zero value, ignores the memo, and stores the amount and raw Orchard recipient.
+- [`orchard_policy.rs` L83-L120](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs#L83-L120) compares the expected recipient's Orchard receiver with the recovered raw address and requires Orchard `value_balance` to equal `-amount` represented as `i64`.
+- The comments describe recovering all outputs, exactly one non-zero output, and dust adjustment. The implementation instead recovers one action at output index `0`, has no dust-range check in this file, and does not validate the memo or transparent or Sapling outputs. This file does not establish full-transaction transparent-output validation.
+- In [`psbt_wrapper.rs`](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/psbt_wrapper.rs), `new` calls extraction at L75-L79, validation calls the policy and panics on a missing bundle or validation failure at L92-L103, `from_original_psbt` also extracts at L128-L132, and `has_orchard_bundle` appears at L162-L164.
+- In [`contract_methods.rs`](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/contract_methods.rs), `ft_on_transfer` passes the bundle to `new` at L120-L131, and `check_psbt_chain_specific` validates when a bundle is present at L205-L208. Active UTXO management passes `None` and skips this validation at L140-L161. The full call chain from `ft_on_transfer` to `check_psbt_chain_specific` was not inspected and is not asserted.
+
+Because the OVK is public and fixed to all-zero values, anyone who obtains the bundle can reproduce recovery of the address and amount. The recovered address and amount therefore have no OVK-based confidentiality. This is not a spending-key disclosure. The inference is scoped to the pinned Near-One code.
+
+**Independently verified Vizor source limit:** At [`chainapsis/vizor-wallet` commit `c4724921633f784a6086babc045b03a83a8d8d75`](https://github.com/chainapsis/vizor-wallet/commit/c4724921633f784a6086babc045b03a83a8d8d75), [`swap_zec_staging_address_service.dart` L186-L205](https://github.com/chainapsis/vizor-wallet/blob/c4724921633f784a6086babc045b03a83a8d8d75/lib/src/features/swap/providers/swap_zec_staging_address_service.dart#L186-L205) only reserves a fresh Orchard/private staging address. It does not reference Near-One, a connector, `orchard_policy`, or `BRIDGE_OVK`, and does not establish that Vizor uses this exact policy. Any Grok applicability statement remains attributed review input and cannot replace that missing call-path evidence.
+
+#### Secondary L2BEAT applicability
+
+[L2BEAT's Zcash and NEAR Intents report](https://l2beat.com/privacy/projects/zcash-near-intents) remains secondary analysis, and its reference application is Vizor, not ZODL. The bounded statement is: **L2BEAT reports about its Vizor reference flow**.
 
 Within that boundary, L2BEAT reports:
 
@@ -185,9 +215,9 @@ Within that boundary, L2BEAT reports:
 - Operator custody, screening, and upgrade risks.
 - A transparent or otherwise public exit.
 
-The primary `orchard_policy.rs` source was not read. This research therefore makes no primary connector-code claim and does not infer Vizor connector behavior for ZODL or 0xramp. L2BEAT's ZODL row concerns sync leakage, not recipient validation.
+The primary Near-One findings do not resolve whether L2BEAT's Vizor reference flow used this exact connector policy. This research makes no connector-behavior inference for ZODL or 0xramp. L2BEAT's ZODL row concerns sync leakage, not recipient validation.
 
-The reported publicly decryptable connector metadata is also in tension with broad vendor wording that no on-chain information is exposed. This research records that tension without resolving it or assigning the reference connector's behavior to another wallet or route.
+The reported publicly decryptable connector metadata remains in tension with broad vendor wording that no on-chain information is exposed. This research records that tension without resolving it or assigning the reference connector's behavior to another wallet or route.
 
 ## 5. Path matrix
 
@@ -257,10 +287,10 @@ There is no forwarding shortcut around these requirements. zingolib may be studi
 | Origin drift, session mismatch, unknown envelope versions, or schema violations | Retain fail-closed PSP checks and the `0xramp.app` origin allowlist. Drop or abort rather than degrade. |
 | Pane messages or return deep links treated as settlement authority | Keep them advisory and use ticketed status for the partner-visible result; independently verify wallet receipt. |
 | Stale quotes, expiry, memo errors, and failed refunds | Record expiry and memo behavior explicitly, stop on ambiguity, and test refund roles separately before any pilot. |
-| Publicly decryptable connector metadata | Record L2BEAT's metadata findings only as secondary evidence about its Vizor reference flow. Require separate primary review before making connector privacy claims for 0xramp. |
+| Publicly decryptable connector metadata | The pinned Near-One code uses a public all-zero OVK, so anyone with the bundle can reproduce recovery of the address and amount; this is not spending-key disclosure. Do not transfer that finding to Vizor, ZODL, or 0xramp without route-applicability evidence. Keep L2BEAT as secondary Vizor analysis, and require full payout-transaction transparent-output inspection for any future 0xramp canary. |
 | Misinterpreted Private Shard transaction hashes | Preserve `nearTxHashes` shield and unshield hashes separately. Do not treat either as a ZEC payout txid, blanket privacy, or proof of shielded ZEC settlement. Explorer swap data remains relevant. |
 | Mutable-main and source-version drift | Pin reviewed revisions where possible, date every mutable observation, distinguish release notes from inspected code, and repeat conformance before a pilot. |
-| Historical transparent retry behavior | Treat the Zingo 3.1.0-era fallback as a version-specific warning. Do not attribute it to current Zingo, and do not reproduce it in 0xramp. |
+| Version-bounded transparent retry behavior | The fallback is independently verified in the inspected Zingo 3.1.0 merge and `zingo-3.1.1-326` tag. Treat it as a version-specific warning, not a claim about current `dev`, `main`, app-store deployment, or production behavior, and do not reproduce it in 0xramp. The separately attributed current-dev README wording remains a documentation lead, not deployed evidence. |
 | Custody, key leakage, or signing-scope expansion | Keep payout keys off the bridge and preserve the invariant that the SDK never signs or moves funds. |
 
 These mitigations are research controls, not production guarantees.
@@ -326,11 +356,15 @@ For every case, preserve the exact rejection, timeout, or fallback behavior. An 
 
 For each approved disposable canary that produces a transaction:
 
-1. Prove the actual post-NU6.3 receipt pool is Ironwood using wallet receipt evidence and block and network-upgrade context. Record the relevant block height and hash.
-2. Show that no transparent output paid the supplied address or a substitute transparent address.
-3. Record `correlationId`, all status transitions, deposit txid, and ZEC payout or refund txid as separate values.
-4. Record `nearTxHashes` shield and unshield hashes separately from the ZEC transaction identifiers. Do not collapse them into one swap hash.
-5. Record the exact intended 0xramp route, including its route identifier and version or other supplied route coordinates. A NEAR, 1Click, SwapKit, or other provider brand alone is insufficient to identify the route.
+1. Identify the actual ZEC payout transaction for the quote and correlate the payout txid with the quote and all receipt evidence. Do not identify a payout only by an expected amount or block window.
+2. Inspect that actual payout transaction's complete transparent output set for payments to supplied, embedded, or substitute transparent receivers. Native conformance requires no transparent output paying any of those receivers. Never use the absence of an expected amount or the absence of a candidate in an expected block window as proof that no transparent payment occurred.
+3. Verify the recovered shielded note recipient, value, and pool using controlled wallet and incoming viewing key evidence, correlated to the actual payout txid. Prove the actual post-NU6.3 receipt pool is Ironwood using block and network-upgrade context, and record the relevant block height and hash.
+4. Record `correlationId`, all status transitions, deposit txid, and ZEC payout or refund txid as separate values.
+5. Record `nearTxHashes` shield and unshield hashes separately from the ZEC transaction identifiers. Do not collapse them into one swap hash.
+6. Record the exact intended 0xramp route, including its route identifier and version or other supplied route coordinates. A NEAR, 1Click, SwapKit, or other provider brand alone is insufficient to identify the route.
+7. Treat Near-One policy validation as connector-local evidence only. It does not replace inspection of the actual payout transaction's complete transparent output set.
+
+For future separately approved disposable canaries, retain viewing-key and proof material securely long enough for independent review. Do not publish it or discard it before review. Public artifacts must be redacted and must not include addresses or viewing keys.
 
 ### 10.4 Written confirmations to retain
 
@@ -346,7 +380,8 @@ For each approved disposable canary that produces a transaction:
 - Public sources do not establish the exact deployed behavior of 0xramp or its precise 1Click route.
 - Source code, release notes, capability labels, tests, and UI text do not independently establish on-chain receipt, app-store availability, or production deployment.
 - A mutable `main` observation is not equivalent to a commit-pinned source review, release, or deployed version.
-- L2BEAT is secondary evidence about its Vizor reference flow. It is not primary connector-code evidence and cannot be transferred to ZODL or 0xramp.
+- The pinned Near-One review is primary evidence for that connector revision only. It does not establish deployment or use by the exact 0xramp route. The pinned Vizor staging source does not establish that Vizor uses that policy. L2BEAT remains secondary evidence about its Vizor reference flow and cannot be transferred to ZODL or 0xramp.
+- Grok-attributed quotations and references remain valuable review input, but their labels must not be silently changed into independent verification, current support, deployment, or on-chain evidence.
 - Protocol specifications establish protocol semantics, not provider receiver policy, deployed support, refund behavior, or privacy guarantees.
 - All source observations are bounded to the stated access, merge, release, or article-update dates.
 - Repository CI, type checks, package checks, and fixture tests can verify SDK behavior only; they cannot verify provider deployment or on-chain route behavior.
@@ -357,22 +392,36 @@ No real user addresses, credentials, production transactions, or live route test
 
 ## Grok review and remaining research leads
 
-This section records issues raised through external review inputs, including Grok. Those inputs are review aids, not trusted evidence. A claim supports this paper's conclusions only when the cited sources establish it with the stated bounds.
+This section records issues raised through external review inputs, including Grok. These inputs are valuable review aids, but their evidentiary status must remain visible. **Independently verified** labels findings checked against cited sources in this research. **Attributed to Grok, not independently verified** labels useful review evidence whose source, wording, or claim was not directly checked here. Attributed material must not be silently promoted to primary, current, deployed, or on-chain evidence.
 
-Two situations must remain distinct. Some claims were contradicted, overstated, or not reproduced by the inspected trusted sources, so this paper corrects or qualifies the specific claim. Other claims were not verified in this review because the required source access or research step was insufficient. Those remain research leads. Neither situation proves universal falsity.
+Two situations must remain distinct. Some claims were contradicted, overstated, or not reproduced by the inspected trusted sources, so this paper corrects or qualifies the specific claim. Other claims were not independently checked because the required source access or research step was insufficient. Those remain attributed research leads. Neither situation proves universal falsity.
 
-| Review lead | What this review established | How it is used |
+| Review lead | What this review established or retained | How it is used |
 | --- | --- | --- |
-| Official NEAR `u1...` partial-support listing | Not reproduced on either current official chain-support page. Both inspected pages give transparent-only ZEC guidance. | Retain only as a documentation-version drift lead. It is not evidence of current official unified-address support or proof that such an entry never existed. |
-| ZIP-326 active behavior and Final wording | ZIP-326 remains Draft wallet guidance. The post-NU6.3 wallet behavior it describes remains relevant. | Retain the active-behavior discussion while correcting Final-status and consensus-activation wording. |
-| Orchard sealing and Ironwood-specific address terminology | Orchard is sealed to new value and cross-address transfers, while existing notes remain spendable under the stated conditions. Receivers belong to the Orchard protocol, and there is no separate Ironwood receiver type. | Retain the qualified protocol facts and remove misleading encoding terminology rather than discarding Orchard or Ironwood migration as research subjects. |
-| Sapling deprecation and quantum recovery | NU8 blocks new value from entering Sapling but does not invalidate standalone `zs...` addresses, impose a consensus spend deadline, or stop every Sapling-to-Sapling transfer. ZIP-2005 defines future recovery for covered Ironwood notes, not present quantum safety. | Use these qualified corrections in policy and threat analysis. Do not treat misunderstanding of either subject as a reason to omit it. |
-| SwapKit Orchard payment behavior | The guide retains integrator-specific evidence that a paid NEAR address must carry an Orchard receiver and that this receiver is paid even when a transparent receiver is present. The guide does not establish Ironwood landing. | Use as route-specific implementation evidence and as input to canary design, not as an official NEAR or pool-landing guarantee. |
-| Zingo production and Ironwood behavior | The merged code and release notes remain useful implementation evidence. UI labels, hardcoded pool names, routing tests, and release presence do not prove on-chain pool landing or deployment. The transparent retry observation applies to the inspected 3.1.0-era code. | Preserve the version-bounded case study. Do not use it for current production, app-store, refund-success, or Ironwood-landing claims. |
-| Primary connector `orchard_policy.rs` and all-zero OVK behavior | **Not verified in this review through the primary connector file.** L2BEAT's account remains secondary evidence about its Vizor reference flow. | Future primary-source verification lead only. It is not a primary-verified connector claim or a claim about ZODL or 0xramp. |
+| Official NEAR historical `u1...` partial-support listing | **Independently verified:** Both current official pages render identical transparent-only ZEC guidance with no `u1` wording, and no last-update metadata was visible. **Attributed to Grok, not independently verified:** The separate [chain-address-support page](https://docs.near-intents.org/near-intents/chain-address-support) `listed both transparent and unified under partial support` and `was not re-fetched in this pass`. Grok's latest assertion of current page inconsistency was not reproduced. | Retain the quotation only as an attributed historical documentation lead. It is not current unified-address support, proof that the historical entry was false, or evidence of current drift. |
+| ZIP-326 active behavior and Final wording | **Independently verified:** ZIP-326 remains Draft wallet guidance. The post-NU6.3 wallet behavior it describes remains relevant. | Retain the active-behavior discussion while correcting Final-status and consensus-activation wording. |
+| Orchard sealing and Ironwood-specific address terminology | **Independently verified:** Orchard is sealed to new value and cross-address transfers, while existing notes remain spendable under the stated conditions. Receivers belong to the Orchard protocol, and there is no separate Ironwood receiver type. | Retain the qualified protocol facts and remove misleading encoding terminology rather than discarding Orchard or Ironwood migration as research subjects. |
+| Sapling deprecation and quantum recovery | **Independently verified:** NU8 blocks new value from entering Sapling but does not invalidate standalone `zs...` addresses, impose a consensus spend deadline, or stop every Sapling-to-Sapling transfer. ZIP-2005 defines future recovery for covered Ironwood notes, not present quantum safety. | Use these qualified corrections in policy and threat analysis. Do not treat misunderstanding of either subject as a reason to omit it. |
+| SwapKit Orchard payment behavior | **Independently verified integrator guidance:** The guide says `NEAR can't pay Sapling, and pays the Orchard receiver even when the address also offers a transparent one`. It does not establish Ironwood landing. | Use as route-specific implementation evidence and as input to canary design, not as an official NEAR or pool-landing guarantee. |
+| Zingo production and Ironwood behavior | **Independently verified:** PR 1969 asserts Ironwood landing but also says `no deposit sent` and leaves a real NEAR Unified Address refund untested. Transparent retry is verified at the 3.1.0 merge and 3.1.1 tag. UI labels, hardcoded pool names, routing tests, and release presence do not prove on-chain pool landing or deployment. No official on-chain canary link was located in the inspected release and tag material, which is a bounded absence rather than proof none exists. | Preserve the version-bounded case study and the assertion-versus-test distinction. Do not use it for current production, app-store, binary, refund-success, on-chain settlement, or Ironwood-landing claims. |
+| Current Zingo `dev` README fallback wording | **Attributed to Grok, not independently verified:** The [current `dev` README](https://github.com/zingolabs/zingo-mobile/blob/dev/README.md) says `When SwapKit refuses the unified address, the swap goes ahead with the transparent one`. This wording was not checked against the README in this pass. | Retain only as an attributed current-dev documentation lead. It is separate from the independently verified 3.1.0 merge and 3.1.1 tag code and is not binary, app-store, production, or deployment evidence. |
+| Primary connector `orchard_policy.rs` and all-zero OVK behavior | **Independently verified:** Near-One `btc-bridge` at commit `4711c2f1d035a208464b9729bb24e45ed9ab7831` uses a fixed public all-zero OVK, permitting reproduction of recovered address and amount without spending-key disclosure. The reviewed call sites and validation limits are bounded to that revision. The pinned Vizor staging file does not itself prove the Near-One policy call path. | Use as primary Near-One code evidence only. Any Grok applicability statement remains attributed review input. Vizor route applicability remains unconfirmed, and no ZODL or 0xramp behavior follows. L2BEAT remains secondary Vizor analysis. |
 | Current `zodl-android` NEAR quote code and current main commit pin | The quote code was not re-fetched, and the mutable-main observations were not pinned to a current commit. Their access date is 2026-12-28. | Retain dated mutable-main observations separately from pinned history. Future work should pin and revalidate the relevant source before relying on it. |
 | Deployed ZODL behavior and exact fallback behavior | **Not assessed in this review.** Support articles and app-layer source do not establish every deployed intermediate step or fallback decision. | Retain as a future deployed-route evidence lead, including destination, refund, receiver-selection, and fallback checks. |
 | Zingo app-store deployment and backend address uniqueness beyond FFI | **Not assessed in this review beyond the cited release and inspected app-layer call.** The release list does not prove app-store deployment, and one app-layer generation call does not establish backend uniqueness beyond the FFI boundary. | Retain as future deployment and wallet-backend evidence leads where useful. Neither gap is evidence that the underlying claims are false. |
+
+### Additional attributed references and leads
+
+These compact references remain external review input, not replacements for primary protocol, release, or route evidence. Where exact wording was not supplied, the claim is deliberately paraphrased rather than quoted. Their URLs are the references supplied by Grok; retention does not mean they were independently evaluated.
+
+| Source retained from Grok | Bounded snippet or claim | Status and use |
+| --- | --- | --- |
+| [ztrash transparent-only guide](https://ztrash.com/guides/buy-zcash-with-near-intents) | Grok attributed transparent-only ZEC guidance to this guide. | **Attributed to Grok, not independently verified, and not independently evaluated in this pass.** Retain for context only. Current official NEAR pages are the stronger source for current published NEAR guidance. |
+| [zecstats secondary Ironwood material](https://zecstats.org/ironwood) | Grok supplied this as secondary explanatory material about Ironwood. | **Attributed to Grok, not independently verified, and not independently evaluated in this pass.** Retain for context rather than as needed proof; primary protocol sources already establish the activated behavior used here. |
+| [zec.guide secondary Ironwood material](https://zec.guide/zcash-ironwood) | Grok supplied this as secondary explanatory material about Ironwood. | **Attributed to Grok, not independently verified, and not independently evaluated in this pass.** Retain for context rather than as needed proof; it does not replace ZIP-258, ZIP-326, or the protocol specification. |
+| [ZecHub secondary Ironwood material](https://zechub.wiki) | Grok supplied the ZecHub site as secondary explanatory material about Ironwood. No specific article or quotation was supplied. | **Attributed to Grok, not independently verified, and not independently evaluated in this pass.** Retain for context rather than as needed proof of protocol behavior or provider receipt. |
+| [icobench NU8 article](https://icobench.com/news/zcash-nu8-bonsai-quantum-upgrade/) | Grok supplied this as secondary reporting about NU8. | **Attributed to Grok, not independently verified, and not independently evaluated in this pass.** Retain for context rather than as needed proof; the Zcash Foundation announcement and ZIP-219 remain the cited activation and Sapling-behavior sources. |
+| Zingo X links: [shielded-swap announcement](https://x.com/ZingoLabs/status/2132876654225641681) and [NU8 announcement](https://x.com/ZingoLabs/status/2135777263987683344) | Grok supplied project-announcement references concerning Zingo shielded-swap and Ironwood work. | **Attributed to Grok, not independently verified, and not independently evaluated in this pass.** Retain only for announcement context. The PR, release, and tag-pinned code are stronger code-history evidence, and none of these references proves deployment or on-chain settlement. |
 
 These leads do not change the recommendation by themselves. Native 0xramp delivery still requires exact-route deployment evidence, actual Ironwood landing, no transparent output, and no transparent fallback. This research makes no production-support claim.
 
@@ -407,7 +456,8 @@ These leads do not change the recommendation by themselves. Native 0xramp delive
 - [PR 1969](https://github.com/zingolabs/zingo-mobile/pull/1969).
 - [Merged revision `5375bfd1e5130066f301b40b0534237e706adf02`](https://github.com/zingolabs/zingo-mobile/commit/5375bfd1e5130066f301b40b0534237e706adf02).
 - [Official Zingo releases](https://github.com/zingolabs/zingo-mobile/releases).
-- [`zingo-3.1.1-326` release notes](https://github.com/zingolabs/zingo-mobile/releases/tag/zingo-3.1.1-326).
+- [`zingo-3.1.1-326` release notes](https://github.com/zingolabs/zingo-mobile/releases/tag/zingo-3.1.1-326), published 2026-12-16.
+- [`zingo-3.1.1-326` release commit `93070bec37b4efd0eb5fed02a740b015917a5fcc`](https://github.com/zingolabs/zingo-mobile/commit/93070bec37b4efd0eb5fed02a740b015917a5fcc).
 - Commit-pinned application sources:
   - [`app/context/contextSwapService.tsx`](https://github.com/zingolabs/zingo-mobile/blob/5375bfd1e5130066f301b40b0534237e706adf02/app/context/contextSwapService.tsx).
   - [`app/swap/SwapService.ts`](https://github.com/zingolabs/zingo-mobile/blob/5375bfd1e5130066f301b40b0534237e706adf02/app/swap/SwapService.ts).
@@ -416,6 +466,8 @@ These leads do not change the recommendation by themselves. Native 0xramp delive
   - [`__tests__/swap/commitRoute.test.ts`](https://github.com/zingolabs/zingo-mobile/blob/5375bfd1e5130066f301b40b0534237e706adf02/__tests__/swap/commitRoute.test.ts).
   - [`screens/Swap/components/RoutesSheet.tsx`](https://github.com/zingolabs/zingo-mobile/blob/5375bfd1e5130066f301b40b0534237e706adf02/screens/Swap/components/RoutesSheet.tsx).
   - [`screens/SwapResult/SwapResult.tsx`](https://github.com/zingolabs/zingo-mobile/blob/5375bfd1e5130066f301b40b0534237e706adf02/screens/SwapResult/SwapResult.tsx).
+  - [3.1.1 tag-pinned `app/swap/SwapService.ts`](https://github.com/zingolabs/zingo-mobile/blob/93070bec37b4efd0eb5fed02a740b015917a5fcc/app/swap/SwapService.ts).
+  - [3.1.1 tag-pinned `app/swap/shieldedPurchase.ts`](https://github.com/zingolabs/zingo-mobile/blob/93070bec37b4efd0eb5fed02a740b015917a5fcc/app/swap/shieldedPurchase.ts).
 - [zingolib](https://github.com/zingolabs/zingolib), [zaino](https://github.com/zingolabs/zaino), and [zingod](https://github.com/zingolabs/zingod).
 
 ### ZODL
@@ -425,6 +477,15 @@ These leads do not change the recommendation by themselves. Native 0xramp delive
 - [Mutable `AccountDataSource.kt` on `main`](https://github.com/zodl-inc/zodl-android/blob/main/ui-lib/src/main/java/co/electriccoin/zcash/ui/common/datasource/AccountDataSource.kt), inspected 2026-12-28.
 - [Mutable `RequestSwapQuoteUseCase.kt` on `main`](https://github.com/zodl-inc/zodl-android/blob/main/ui-lib/src/main/java/co/electriccoin/zcash/ui/common/usecase/RequestSwapQuoteUseCase.kt), inspected 2026-12-28.
 - [Historical pinned `AccountDataSource.kt`](https://github.com/zodl-inc/zodl-android/blob/99bd8b324b8e8ae33b296a99def165023fded6c0/ui-lib/src/main/java/co/electriccoin/zcash/ui/common/datasource/AccountDataSource.kt), evidence of that older source state only.
+
+### Near-One and Vizor primary sources
+
+- Near-One `btc-bridge` at commit [`4711c2f1d035a208464b9729bb24e45ed9ab7831`](https://github.com/near-one/btc-bridge/commit/4711c2f1d035a208464b9729bb24e45ed9ab7831):
+  - [`contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs`, L11-L15](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs#L11-L15), [L37-L81](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs#L37-L81), and [L83-L120](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/orchard_policy.rs#L83-L120).
+  - [`contracts/satoshi-bridge/src/zcash_utils/psbt_wrapper.rs`, L75-L79](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/psbt_wrapper.rs#L75-L79), [L92-L103](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/psbt_wrapper.rs#L92-L103), [L128-L132](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/psbt_wrapper.rs#L128-L132), and [L162-L164](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/psbt_wrapper.rs#L162-L164).
+  - [`contracts/satoshi-bridge/src/zcash_utils/contract_methods.rs`, L120-L131](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/contract_methods.rs#L120-L131), [L140-L161](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/contract_methods.rs#L140-L161), and [L205-L208](https://github.com/near-one/btc-bridge/blob/4711c2f1d035a208464b9729bb24e45ed9ab7831/contracts/satoshi-bridge/src/zcash_utils/contract_methods.rs#L205-L208).
+- Vizor at commit [`c4724921633f784a6086babc045b03a83a8d8d75`](https://github.com/chainapsis/vizor-wallet/commit/c4724921633f784a6086babc045b03a83a8d8d75):
+  - [`lib/src/features/swap/providers/swap_zec_staging_address_service.dart`, L186-L205](https://github.com/chainapsis/vizor-wallet/blob/c4724921633f784a6086babc045b03a83a8d8d75/lib/src/features/swap/providers/swap_zec_staging_address_service.dart#L186-L205).
 
 ### Secondary analysis
 
