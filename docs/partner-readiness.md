@@ -14,17 +14,34 @@ This is a release/compatibility assessment, not deployed-pane certification:
 deployed v2.2.0 PSP-v1 fixture parity and real-device/browser-hosted
 conformance are not independently evidenced in this public repository. Device
 drills can include that mode only after you confirm with 0xramp which
-deployment you are integrating against. This document still does not establish
-live API availability, Zingo device compatibility, funds movement or successful
-fiat settlement. Keep the package's production warning until the checks below
-have evidence.
+deployment you are integrating against. One completed pilot cannot establish
+live API availability or device compatibility for a new integration. Keep
+the package's production warning until the checks below have evidence.
+
+## Zingo Labs SELL pilot
+
+The [Zingo reference app](https://github.com/zingolabs/0xramp-reference-app/pull/1)
+implements the browser handoff and native wallet confirmation. Its
+[pinned configuration](https://github.com/zingolabs/0xramp-reference-app/blob/c74378c6b41ea29e66993a7322c08bc0b5e8b371/src/ramp/config.ts)
+uses the staging origin and the `VEN` corridor for Venezuela.
+
+The 0xramp team verified one completed SELL through that flow. The recording
+shows native confirmation on an iOS simulator, a saved session reopening
+and a settled sale in the wallet after the browser returned. A separate
+bank receipt corroborated the Pago Móvil payout in Venezuelan bolívars.
+The recording and receipt remain private.
+
+This pilot covers one corridor and one end-to-end flow. The production
+baseline above is separate. Each partner still needs to verify its own
+deployment, physical devices, passkeys and recovery after a process restart.
+See the [browser integration guide](partner-guide.md#9-browser-hosted-pane-mobile-and-web-hosts).
 
 ## Recommended first pilot
 
-One partner, one enabled corridor, SELL ZEC → BRL, a small operator-approved
-amount and a native confirmation step. The public SDK remains host mode;
-identity, provider eligibility, limits, quotes and fiat payout remain in the
-0xramp pane. QR-PAY and a headless offramp are outside this version.
+Start with one partner and one enabled SELL corridor. Use a small amount
+approved by the operator and require native confirmation in the wallet.
+The 0xramp pane handles identity, provider eligibility, limits, quotes and
+fiat payout. QR-PAY and a headless offramp are outside this version.
 
 ## Reproducible local verification
 
@@ -55,8 +72,11 @@ install or launch Expo, React Native or Electron.
 
 ## Pilot money parameters
 
-- Corridor: **SELL ZEC → BRL** only. BUY fails closed server-side and is not
-  a pilot surface.
+- Use the SELL corridor enabled for the partner and environment. Confirm
+  the payout rail and applicable limits with 0xramp before any drill.
+  BUY fails closed server-side and remains outside this pilot.
+- The sizing example below applies only to BRL via Pix. Use the current
+  quote and local limits for Pago Móvil.
 - Drills run **mainnet-small**: real value, operator-approved amounts.
 - **Money rules:** no partner-specific monetary policy exists or is planned —
   the existing 0xramp financial rules stay the source of truth for every
