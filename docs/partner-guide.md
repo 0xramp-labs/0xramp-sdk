@@ -1,6 +1,6 @@
 # Partner integration guide — hosting the 0xramp pane
 
-This guide is for the partner engineer shipping a v0 pilot integration. It
+This guide is for the partner engineer integrating SDK v1. It
 walks the SELL ZEC → fiat happy path end to end: create a session, attach the
 bridge, load the pane, handle the wallet send, and reconcile status. Read
 [`SPEC.md`](SPEC.md) for the full public surface,
@@ -26,10 +26,8 @@ flows — those live inside `0xramp.app` and never cross the bridge.
 
 - **Node >= 22.23.4** (a Node.js October 2026 security-release line — 22.23.4
   / 24.22.1 / 26.12.1); the SDK is pure ESM and strictly typed TypeScript.
-- **SDK v0.0.3** (`@0xramp/sdk`). Not on npm yet — install from the repo:
-  `git clone` then `"@0xramp/sdk": "file:<path-to-repo>"` (see README). The
-  browser-hosted recipe (section 9) needs the default branch until the next
-  tag: `buildZecSendReply` is listed under Unreleased.
+- **SDK 1.0.0** (`@0xramp/sdk`). Follow the [pinned installation and examples](../README.md#install).
+  This package includes `buildZecSendReply` and the browser helpers in section 9.
 - **Issued by 0xramp during onboarding:** a `partnerId`, at least one enabled
   corridor (e.g. `BRL`), the API origin, and the exact pane origin(s).
 - **What onboarding issues — and never issues:** the `partnerId` is a public
@@ -50,9 +48,9 @@ flows — those live inside `0xramp.app` and never cross the bridge.
   deployment you target.
 - **Attribution:** render **"Powered by 0xramp · P2P.me"** at the ramp entry
   point (both examples do).
-- **Package version:** SDK is `0.x` — additive-only until PSP-v1 freezes at
-  `0.1.0`. Breaking changes would mean a new envelope version (`psp/v2`), not
-  a silent mutation.
+- **Compatibility.** The PSP-v1 core is additive-only from SDK 1.0.0 onward.
+  Breaking changes require a new envelope version. The browser handoff
+  encoding remains a draft extension.
 
 ## 2. Architecture snapshot
 
@@ -570,8 +568,8 @@ need it.
 
 | 0xramp-app release | PSP-v1 WebView contract | Browser-hosted SELL handoff | SDK availability / requirement |
 |---|---|---|---|
-| v2.0.0 | Existing PSP-v1 WebView contract. | Initial deployed browser-handoff baseline. | SDK `0.0.3`; the full browser-hosted recipe/helpers require the default branch/Unreleased until the next tag. |
-| v2.2.0 | Assessed compatible: the release review identified no Partner SDK PSP-v1 wire-contract change. | Assessed compatible: the same review identified no browser-handoff wire-contract change. | Same SDK `0.0.3` and default-branch/Unreleased requirement until the next tag. |
+| v2.0.0 | Existing PSP-v1 WebView contract. | Initial deployed browser-handoff baseline. | SDK `1.0.0` includes the browser helpers. |
+| v2.2.0 | Assessed compatible: the release review identified no Partner SDK PSP-v1 wire-contract change. | Assessed compatible: the same review identified no browser-handoff wire-contract change. | SDK `1.0.0` includes the same browser helpers. |
 
 This matrix records release/compatibility assessment, not deployed-pane
 certification. The browser-handoff codec remains DRAFT/unfrozen and outside the
@@ -874,7 +872,7 @@ python3 -m http.server 8082 --directory sandbox --bind 127.0.0.1   # RN example 
 npm ci --ignore-scripts
 npm run typecheck
 npm test
-npm run test:partner            # opt-in host-lifecycle simulation; real SDK + synthetic adapters
+npm run test:partner            # host simulation with the SDK and synthetic adapters
 npm run build
 ```
 
@@ -924,12 +922,12 @@ From `partner-readiness.md` — required before enabling a live wallet adapter:
       settlement, including failure, expiry/late deposit, and interrupted return.
 - [ ] Protocol/fixture CODEOWNERS approved the wire surface before merge.
 
-## 12. Not in this SDK (v0)
+## 12. Not in this SDK (v1)
 
 The SDK never signs or moves funds, holds keys or custody, stores payout keys,
 invents or caches limits/corridors/catalogs, hides origins, or trusts
 client-declared completion for irreversible decisions (limits fail closed at
-zero, server-side). Out of scope for v0: embedded Base/EVM signers, headless
+zero, server-side). Out of scope for v1: embedded Base/EVM signers, headless
 BUY/SELL orchestrators, fiat catalogs, payout-key handling, passkeys/identity
 outside `0xramp.app`, QR-PAY, swaps, referrals, social verification. BUY
 requires a transparent receiving address; shielded addresses are rejected.

@@ -1,8 +1,8 @@
-# `@0xramp/sdk` — Design (v0: host mode)
+# `@0xramp/sdk` — Design (v1 host mode)
 
 > **Status:** draft for partner review · Companion document: [`SPEC.md`](./SPEC.md) (public API surface).
 
-## How a partner integration works (v0: "host mode")
+## How a partner integration works (host mode)
 
 0xramp is non-custodial by construction: the order that moves money is placed **on-chain by the user's wallet** on P2P.me (Base), and the ZEC ↔ USDC conversion runs through NEAR Intents (since 0xramp-app v2, the pane also quotes its in-app Swap & Bridge through Rift beside NEAR Intents, with the venue named beside the quoted output; native ZEC legs and partner sessions stay on NEAR Intents — app-internal, never crossing the partner bridge). 0xramp provides the session layer, verification, receipts, and a **read-only** reconciler — it never signs, custodies, or terminalizes funds.
 
@@ -32,8 +32,7 @@ The WebView recipe above is the default for desktop hosts. On mobile, the pane m
 
 Return deep-links and handoff links are **spoofable by design** — any app on the device can open a registered scheme. Txid evidence carried on a wallet→pane resume link is **advisory**; correlation and exactly-once semantics come from the durable, wallet-scoped send journal keyed by `(sessionRef, requestId)`, and the wallet's **native confirmation sheet is the approval gate** — the SDK never signs. No settlement or status decision ever trusts a link, and a handoff link reaches the native sheet only after `verifyZecSendHandoff` matched it against the request 0xramp recorded for the session and the server called that request sendable, read with the status ticket the pane never holds.
 
-**Availability:** the browser-handoff helpers and full mobile/web-host recipes
-require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+**Availability:** SDK 1.0.0 includes the mobile and web browser handoff helpers.
 See the partner guide [prerequisites](./partner-guide.md#1-prerequisites).
 
 ## Layering & future

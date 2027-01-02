@@ -1,6 +1,6 @@
-# `@0xramp/sdk` — Public Surface (v0)
+# `@0xramp/sdk` — Public Surface (v1)
 
-> **Status:** under active development — not ready for production use · draft for partner review · **Protocol:** Partner Session Protocol v1 (PSP-v1) · **Package:** `@0xramp/sdk` `0.x` (ESM, TypeScript, React-free)
+> **Package** `@0xramp/sdk` 1.0.0 · **Protocol** Partner Session Protocol v1 (PSP-v1) · **Deployment** [Readiness checks](partner-readiness.md) required before production.
 >
 > Companion documents: [`DESIGN.md`](./DESIGN.md) (architecture and trust model) · sandbox pane and golden wire fixtures ship in the repository (`sandbox/`, `fixtures/`).
 
@@ -11,6 +11,8 @@ A TypeScript SDK for wallet apps that want to offer 0xramp ZEC ↔ local-fiat ra
 **Attribution:** integrations must display **"Powered by 0xramp · P2P.me"** at the ramp entry point.
 
 ## Install & config
+
+Follow the [pinned package installation](../README.md#install) before configuring your host.
 
 ```ts
 import { createRampClient, createZecSendStore } from "@0xramp/sdk";
@@ -37,7 +39,7 @@ Fetch API or an injected `fetch`.
 // 1 — open a ramp session (SELL: user sends ZEC, receives fiat; BUY: user pays fiat, receives ZEC)
 const { sessionUrl, sessionRef, statusTicket, expiresAt } = await ramp.createSession({
   direction: "sell",            // "sell" | "buy"
-  asset: "ZEC",                 // v0: "ZEC"
+  asset: "ZEC",                 // ZEC only
   fiat: "BRL",                  // ISO code of a corridor 0xramp serves
   amountAsset: "0.05",          // optional decimal string (display units; exact quote is made in 0xramp.app)
   zecReceiver: "t1…",           // BUY: transparent Zcash address where ZEC lands
@@ -132,8 +134,7 @@ Rules enforced by the SDK bridge:
 
 ## Draft surface (unfrozen): browser-hosted handoff
 
-**Availability:** every helper in this section and the full mobile/web-host
-recipes require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+**Availability:** SDK 1.0.0 includes all helpers used in the browser-hosted examples.
 See the [prerequisites](./partner-guide.md#1-prerequisites) and
 [compatibility matrix](./partner-guide.md#compatibility-matrix).
 
@@ -207,10 +208,10 @@ the approval gate and the ticketed status endpoint stays authoritative.
 
 The repository's `fixtures/` directory is the golden wire set for PSP-v1 (bridge messages and session create/status shapes). SDK CI validates the host against it. The deployed pane must independently pass the same fixtures; this repository does not prove that deployment. `sandbox/sandbox-pane.html` supplies synthetic browser and React Native message paths without live 0xramp access. See the [readiness checklist](partner-readiness.md) for evidence required beyond simulations.
 
-## Non-goals (v0)
+## Non-goals (v1)
 
-No embedded Base/EVM signer; no passkey/identity outside `0xramp.app`; no fiat catalog (the pane owns display; corridor availability is server-authoritative); no payout-key handling (keys stay inside `0xramp.app`, encrypted to the merchant); no limits caching or invention (on-chain, read fresh, fail-closed at zero); no custody of any kind — the SDK never holds keys or funds. QR-PAY, swaps, referrals, social verification: not in v0.
+No embedded Base/EVM signer; no passkey/identity outside `0xramp.app`; no fiat catalog (the pane owns display; corridor availability is server-authoritative); no payout-key handling (keys stay inside `0xramp.app`, encrypted to the merchant); no limits caching or invention (on-chain, read fresh, fail-closed at zero); no custody of any kind — the SDK never holds keys or funds. QR-PAY, swaps, referrals, social verification: outside v1.
 
 ## Versioning
 
-`0.x` until the pilot completes. The Partner Session Protocol is frozen at `0.1.0`: **additive changes only** afterward (new messages, new optional fields). A breaking change is a new envelope version (`psp/v2`). This package is ESM, strictly typed, React-free, and targets React Native, Electron, and browsers.
+SDK 1.0.0 freezes the PSP-v1 core defined by the [shared fixture manifest](../fixtures/psp-v1/manifest.json). Future changes to that envelope must be additive. Breaking changes require a new envelope version (`psp/v2`). Package version, envelope version and the hosted API path are independent. Existing endpoints and session data stay unchanged. The browser handoff encoding remains a draft extension with separate tests.

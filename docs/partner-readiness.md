@@ -34,11 +34,12 @@ npm run typecheck
 npm test
 npm run test:partner
 npm run build
+npm run test:package
 npm pack --dry-run --ignore-scripts
 npm audit --omit=dev
 ```
 
-`test:partner` is explicit opt-in, separate from routine CI. It tests the
+The `test:partner` release check exercises the
 same platform-independent host controller used by the RN example, with the
 real SDK and synthetic API/wallet/storage/transport adapters. It does not
 install or launch Expo, React Native or Electron.
@@ -68,8 +69,7 @@ install or launch Expo, React Native or Electron.
   guidance for choosing drill amounts — not a server-enforced floor.
 - Drill coverage: settle, fail, expiry/late deposit, interrupted return.
 
-**SDK availability:** the browser-handoff helpers and full mobile/web-host
-recipes below require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+**SDK availability.** SDK 1.0.0 includes the browser handoff helpers used by the mobile and web examples.
 See the [partner guide prerequisites](partner-guide.md#1-prerequisites).
 
 ## Required before enabling a live wallet adapter
