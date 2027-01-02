@@ -5,11 +5,11 @@ TypeScript SDK for wallet apps that want to offer 0xramp ZEC ↔ local-fiat ramp
 Your wallet signs **only** ZEC sends from its own wallet core. Everything else — identity (passkeys), the Base account, P2P.me orders, quotes, limits, fraud screening, fiat payout — runs inside `0xramp.app`, unchanged.
 
 > [!WARNING]
-> **Under active development — not ready for production use.** This is a v0 pilot (`0.x`): the public API and the PSP-v1 wire format are additive-only until the protocol freezes at `0.1.0`, and the package is not yet on npm (see [Install](#install)). Develop against the [sandbox pane](sandbox/) and the [golden fixtures](fixtures/) — expect changes.
+> **Production use requires separate verification.** SDK 1.0.0 freezes the PSP-v1 core contract. The browser handoff encoding remains experimental. Start with the [sandbox](sandbox/), run the [shared fixtures](fixtures/psp-v1/manifest.json) and complete the [partner readiness checks](docs/partner-readiness.md) for your deployment and devices.
 
 > **Attribution:** integrations must display **"Powered by 0xramp · P2P.me"** at the ramp entry point.
 
-## How it works (v0: host mode)
+## How it works (host mode)
 
 ```
 Your wallet app                 0xramp.app (pane, in WebView)        0xramp hosted API
@@ -22,7 +22,7 @@ Your wallet app                 0xramp.app (pane, in WebView)        0xramp host
 ```
 
 - **SELL (ZEC → fiat):** the pane reserves a NEAR Intents deposit route and asks your app to send the exact ZEC amount to a transparent deposit address. Your wallet signs that send — **the only signature you ever make**.
-- **BUY (fiat → ZEC):** the user pays a merchant on the fiat rail from their bank app; ZEC lands on the transparent address you provided.
+- **BUY (fiat → ZEC):** the schema accepts a transparent ZEC destination. The wallet pilot enables SELL only. BUY requires explicit server support. See the [shielded delivery research](docs/research/shielded-address-path.md).
 - Bridge results are **advisory**; authoritative state is the ticketed status endpoint plus your own view of the Zcash chain.
 - **Mobile:** the pane can also open in the **system browser** (browser-hosted mode) — required for passkey-first products, which WebViews cannot serve. See [Browser-hosted pane (mobile and web hosts)](docs/partner-guide.md#9-browser-hosted-pane-mobile-and-web-hosts).
 
@@ -30,17 +30,36 @@ Details: [`docs/DESIGN.md`](docs/DESIGN.md) · full surface: [`docs/SPEC.md`](do
 
 ## Install
 
-> [!NOTE]
-> **Not published to npm** (v0 pilot) — install from the repository (tagged
-> releases are on GitHub):
+Use Node.js 22.23.4 or a supported newer version. GitHub Releases is the
+distribution channel for `@0xramp/sdk`. npm registry publication is deferred.
 
-```bash
-git clone https://github.com/0xramp-labs/0xramp-sdk.git
-cd 0xramp-sdk
-npm ci --ignore-scripts && npm run build   # tsc → dist/ (ESM + .d.ts)
+Download `0xramp-sdk-1.0.0.tgz` and its `.sha256` file from the
+[v1.0.0 release](https://github.com/0xramp-labs/0xramp-sdk/releases/tag/v1.0.0).
+In your app directory, check the archive and install it locally.
+
+```sh
+shasum -a 256 -c 0xramp-sdk-1.0.0.tgz.sha256
+npm install --ignore-scripts --save-exact ./0xramp-sdk-1.0.0.tgz
+node --input-type=module -e 'import { createRampClient } from "@0xramp/sdk"; console.log(typeof createRampClient)'
 ```
 
-Then link the repo from your app: `"@0xramp/sdk": "file:<path-to-repo>"` in `package.json` (the [React Native example](examples/react-native-host/) links the repo root directly) or `npm link`.
+Keep the archive available at the same relative path for repeat installs.
+To build the archive from the matching source tag, run the following in a
+separate directory.
+
+```sh
+git clone --depth 1 --branch v1.0.0 https://github.com/0xramp-labs/0xramp-sdk.git
+cd 0xramp-sdk
+npm ci --ignore-scripts
+npm run build
+npm run test:package -- --output
+```
+
+The last command writes the tested archive and its checksum under `release/`.
+The following examples are pinned to this version for
+[React Native](https://github.com/0xramp-labs/0xramp-sdk/tree/v1.0.0/examples/react-native-host),
+[Electron](https://github.com/0xramp-labs/0xramp-sdk/tree/v1.0.0/examples/electron-host)
+and the [web](https://github.com/0xramp-labs/0xramp-sdk/tree/v1.0.0/examples/web-host).
 
 Pure ESM, strictly typed, React-free. Targets React Native, Electron, and browsers. Zero runtime dependencies besides schema validation.
 
@@ -99,8 +118,7 @@ production-readiness certification and does not remove the warning above or any
 live-pilot/go-live gate. The SDK bundles no network stack; it uses the platform
 Fetch API or an injected `fetch`.
 
-**Availability:** the browser-handoff helpers and full mobile/web-host recipes
-require the default branch's **Unreleased** SDK; they are not in tagged SDK `0.0.3`.
+**Availability:** SDK 1.0.0 includes the browser handoff helpers used in the mobile and web examples.
 See the [prerequisites](docs/partner-guide.md#1-prerequisites) and
 [compatibility matrix](docs/partner-guide.md#compatibility-matrix).
 
@@ -124,7 +142,7 @@ pending for reconciliation. Never retry a send or session-creation POST blindly.
 The [partner guide](docs/partner-guide.md) explains exact origins, native
 transport, durable recovery and multiple transaction IDs. The
 [readiness checklist](docs/partner-readiness.md) separates simulated coverage
-from live API/device/settlement evidence. **QR-PAY is outside this SDK's v0
+from live API/device/settlement evidence. **QR-PAY is outside this SDK's v1
 scope.** The RN example's live wallet adapter is deliberately disabled; the
 Electron example is local sandbox only.
 
@@ -148,8 +166,9 @@ Signs or moves funds · holds keys or custody · stores or transits payout keys 
 npm ci --ignore-scripts # pinned dependencies, no lifecycle scripts
 npm run build   # tsc → dist/ (ESM + .d.ts)
 npm test        # vitest (includes golden-fixture parity)
-npm run test:partner # opt-in simulated host lifecycle; no Expo/Electron installation
+npm run test:partner # simulated host lifecycle, no Expo/Electron installation
+npm run test:package # clean consumer install after build
 npm run audit   # npm audit --omit=dev
 ```
 
-License: MIT (see [LICENSE](LICENSE)) — "Powered by P2P.me" attribution is a term of use.
+License: MIT (see [LICENSE](LICENSE)) — "Powered by 0xramp · P2P.me" attribution is a term of use.

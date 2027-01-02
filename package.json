@@ -1,7 +1,7 @@
 {
   "name": "@0xramp/sdk",
-  "version": "0.0.3",
-  "description": "TypeScript SDK for wallet apps that host 0xramp.app in a WebView to offer ZEC ↔ fiat ramps (Pix, UPI, …). The wallet signs only ZEC sends; everything else runs inside 0xramp.app. Powered by P2P.me.",
+  "version": "1.0.0",
+  "description": "TypeScript SDK for wallets hosting 0xramp.app in a WebView or system browser. The wallet signs only ZEC sends. Powered by 0xramp · P2P.me.",
   "type": "module",
   "license": "MIT",
   "author": "0xramp Labs",
@@ -62,6 +62,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:package": "node verify-package.mjs",
     "test:watch": "vitest",
     "test:partner": "tsc --noEmit -p tsconfig.partner.json && vitest run --config vitest.partner.config.ts",
     "audit": "npm audit --omit=dev",

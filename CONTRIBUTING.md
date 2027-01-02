@@ -13,7 +13,7 @@ read this before opening a PR.
 - **Wire-format changes** to `src/protocol/` or `fixtures/` require
   CODEOWNERS review and land as fixture vectors + schema changes in the same
   PR — the fixture suite is the cross-repo conformance contract.
-- **PSP-v1 is additive-only** after freezing at `0.1.0`. A breaking change
+- **PSP-v1 is additive-only** from SDK `1.0.0` onward. A breaking change
   is a new envelope version, not a mutation of v1.
 - **Public API additions need a `CHANGELOG.md` entry** in the same PR.
 
@@ -27,8 +27,16 @@ npm run build     # tsc → dist/ (ESM + .d.ts)
 npm run audit     # runtime dependency audit
 ```
 
-CI runs typecheck + tests + audit + publish dry-run on Node 22 and 24; a PR
-is green only when all pass.
+CI runs type checks, tests, audits and consumer installation on Node 22 and 24.
+The Node 24 release job also simulates a partner host and performs a
+publication dry run. Run `npm run test:partner`
+and, after building, `npm run test:package` to reproduce them.
+
+Before tagging, match the SDK and pane runs against the same PSP-v1 manifest
+and verify the release notes and version. After the tag workflow succeeds,
+extract its artifact and check the SHA-256 file. Attach the enclosed tarball
+and checksum to the matching GitHub Release with the dated changelog notes.
+Verify the linked archive in a fresh app. Keep npm registry publication deferred.
 
 ## Conventions
 

@@ -6,6 +6,23 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [1.0.0] — 2027-01-02
+
+### Partner upgrade
+
+- The package remains `@0xramp/sdk`. SDK 1.0.0 establishes the additive
+  PSP-v1 core contract for sessions, the WebView bridge and return URLs.
+  Existing envelope version 1, HTTP paths and fixture values are unchanged.
+- Upgrade from 0.0.3 with the [installation steps](README.md#install).
+  Keep your existing wallet journal and saved sessions. Run the [partner
+  checklist](docs/partner-readiness.md) before enabling a live adapter.
+- Browser-hosted SELL helpers now ship in the package. The deep-link
+  encoding remains a draft extension outside the shared fixture set.
+  A release alone cannot certify any individual pane or device.
+- The release check installs the compiled tarball into an empty consumer,
+  verifies its ESM and TypeScript entry points and checks packaged fixtures.
+  Distribution is via GitHub. npm registry publication remains deferred.
+
 ### Fixed
 
 - `buildZecSendResumeUrl` keeps the evidence in the query under React Native's own
@@ -106,7 +123,7 @@ All notable changes to this project are documented here. Format based on
   (pane at PSP-v1 fixture parity, request-ID stability), the idempotent
   lost-create reconciliation path (200 identical-session recovery, 409 on a
   changed body, 90-day ticketed support window), and the pilot money
-  parameters (SELL ZEC → BRL only, mainnet-small drills; drill amounts from
+  parameters (BRL/Pix example for small SELL drills, with amounts from
   $5.30 USD-equivalent as operational guidance — the existing
   server-authoritative 0xramp financial rules stay the source of truth, with
   no partner-specific floor or cap).
@@ -118,12 +135,9 @@ All notable changes to this project are documented here. Format based on
   value exactly — a query string or fragment makes session create fail with
   403. Enforced client-side: the wire schema and golden fixtures are
   unchanged.
-- Release workflow no longer publishes to npm: `@0xramp/sdk` is not on npm
-  (partners install from the repository), so a tag push now runs the release
-  gate only — tag ↔ version ↔ dated CHANGELOG check, typecheck, tests, build
-  and a publish dry-run, with no registry write and no npm token configured.
-  Publishing (with provenance) is re-introduced when the package is
-  registered on npm.
+- The tag workflow verifies the package version, dated changelog, tests,
+  build, clean installation and publication dry run. Maintainers attach
+  the verified archive and checksum to the corresponding GitHub release.
 
 ### Security
 
@@ -305,3 +319,5 @@ All notable changes to this project are documented here. Format based on
 [0.0.1]: https://github.com/0xramp-labs/0xramp-sdk/releases/tag/v0.0.1
 [0.0.2]: https://github.com/0xramp-labs/0xramp-sdk/compare/v0.0.1...v0.0.2
 [0.0.3]: https://github.com/0xramp-labs/0xramp-sdk/compare/v0.0.2...v0.0.3
+[1.0.0]: https://github.com/0xramp-labs/0xramp-sdk/compare/v0.0.3...v1.0.0
+[Unreleased]: https://github.com/0xramp-labs/0xramp-sdk/compare/v1.0.0...HEAD

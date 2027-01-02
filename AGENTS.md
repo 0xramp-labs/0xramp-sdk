@@ -64,15 +64,15 @@ rejected regardless of code quality.
 
 - `src/protocol/` and `fixtures/` are wire-format surface: changes require
   CODEOWNERS approval.
-- Versioning: `0.x` until the pilot completes; PSP-v1 freezes at `0.1.0`
-  (additive-only afterward — new messages, new optional fields). Breaking
-  changes mean a new envelope version (`psp/v2`), not mutations of v1.
-- Release gate: version-bump PR + dated `CHANGELOG.md` entry + green CI +
-  `npm publish --dry-run` clean. The tag workflow verifies the release;
-  npm publication is deferred (`@0xramp/sdk` is not on npm — partners
-  install from the repository, README § Install).
+- SDK 1.0.0 establishes the PSP-v1 core freeze. Only additive changes are
+  allowed afterward. A breaking change requires a new envelope version.
+  Browser handoff vectors in the draft folder remain outside that freeze.
+- A release requires a version PR, dated changelog, green CI, identical
+  PSP-v1 fixtures passing on both sides, a clean package installation and
+  an npm publish dry run. Attach the checked tarball and checksum to the
+  matching GitHub Release. Publication to the npm registry is deferred.
 
-## 5. Out of scope for v0 (do not build here)
+## 5. Out of scope for v1 (do not build here)
 
 Embedded Base/EVM signers · headless BUY/SELL orchestrators · fiat catalogs ·
 payout-key handling · passkeys/identity outside `0xramp.app` · QR-PAY, swaps,
@@ -83,7 +83,7 @@ agent session.
 ## 6. Environment discipline (install scripts & agent ops)
 
 Library core is dependency-light. `examples/` (Electron, Expo, etc.) are
-opt-in for partner testing, not CI.
+excluded from the core install. CI runs the isolated host simulation only.
 
 - Routine verification (`npm run typecheck`, `npm test`, `npm run build`,
   `npm pack --dry-run`, `npm run audit`) must not install or run `examples/`.
