@@ -1,7 +1,7 @@
 # Shielded address path research
 
-**Date:** 2026-12-28  
-**Revision:** 3  
+**Date:** 2027-01-02  
+**Revision:** 4  
 **Status:** Research, not shipped support  
 **Grant:** [Zcash Community Grants #454](https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/454)  
 **Tracking issue:** [0xramp-sdk #9](https://github.com/0xramp-labs/0xramp-sdk/issues/9)  
@@ -59,7 +59,7 @@ No production feasibility or shipped-support claim follows from this research.
 | Item | Status and design consequence |
 | --- | --- |
 | NU6.3 and Ironwood | NU6.3 activated on 2026-07-28 at block 3,428,143. The [upgrade page](https://z.cash/upgrade/nu6.3/) and Final [ZIP-258](https://zips.z.cash/zip-0258) are the cited protocol sources. |
-| Orchard after NU6.3 | Orchard is sealed to new value and cross-address transfers. Existing Orchard notes remain spendable, including allowed change and rebalancing, and can exit through the turnstile. This is more precise than saying that Orchard is closed. |
+| Orchard after NU6.3 | Final [ZIP-2006](https://zips.z.cash/zip-2006), deployed by ZIP-258, prevents new value entering the Orchard pool and restricts each Orchard-pool Action to the spent note’s expanded receiver. A provider without the recipient’s spending key therefore cannot use that pool to pay the recipient. Existing value can leave the pool. Check other receivers separately, including transparent outputs and Sapling-to-Sapling payments. |
 | ZIP-326 | [ZIP-326](https://zips.z.cash/zip-0326) remains Draft wallet guidance. It describes active post-NU6.3 behavior, but it is not a Final ZIP or the consensus activation itself. |
 | ZIP-318 | [ZIP-318](https://zips.z.cash/zip-0318) is wallet migration guidance, not consensus. Do not use it as proof that a provider follows a particular receiver policy. |
 | NU8 and Sapling | NU8 activated on 2026-12-17 at block 3,685,000, according to the [Zcash Foundation announcement](https://zfnd.org/nu8-is-live-post-quantum-signatures-arrive-on-zcash-mainnet/) and Draft [ZIP-219](https://zips.z.cash/zip-0219). New value cannot enter Sapling. Existing Sapling notes remain spendable, Sapling-to-Sapling transfers remain possible, and there is no consensus spend deadline. |
@@ -86,7 +86,7 @@ For a newly generated native-path destination, prefer a fresh unified address ca
 | Sapling address | A standalone Sapling address uses the `zs...` form. Sapling receivers can also appear in unified addresses, subject to the new-use policy above. |
 | Orchard-protocol receiver | A receiver carried in a unified address. Current protocol material does not define an individual Bech32 raw Orchard address. Post-NU6.3 wallet routing, not a new address type, determines Ironwood delivery. |
 | Unified address | A container of one or more Zcash receivers. Revision 0 addresses use `u1...`. A unified address can contain shielded and transparent receivers. |
-| Shielded-only unified form | Draft ZIP-316 Revision 2 defines `zu...` for shielded-only unified addresses and `tu...` for transparent-enabled forms. Draft encodings and provider support must not be assumed to be the same thing. |
+| Revision 2 Unified Addresses | [ZIP-316 Revision 2](https://zips.z.cash/zip-0316) is Active. It defines `zu` for shielded-only and `tu` for transparent-enabled mainnet addresses. Verify provider support for each form. |
 
 Sources: [ZIP-316](https://zips.z.cash/zip-0316), [ZIP-326](https://zips.z.cash/zip-0326), and the [NU6.3 protocol specification](https://zips.z.cash/protocol/nu6_3.pdf).
 
@@ -339,8 +339,11 @@ Use newly created disposable canary addresses and the minimum separately approve
 | Transparent-only address | Establish the provider's behavior without counting transparent success as native shielded conformance. | Establish transparent refund behavior separately; it is a failure of the native policy, not an acceptable fallback. | Explicit response and transaction evidence, with no promotion of this case to the native path. |
 | Sapling-only Unified Address | Record acceptance or rejection and receiver selection. Do not treat Sapling support as Orchard or Ironwood support. | Record refund acceptance or rejection independently. | Response, status, and actual receipt-pool evidence when a transaction is approved and produced. |
 | Raw `zs` address | Record parsing and route acceptance or rejection. SwapKit's documented rejection is not universal deployed evidence. | Record refund parsing and acceptance or rejection separately. | Exact request and response classification without inferring behavior for Unified Addresses. |
+| Expiring Revision 2 UA (`zu` or `tu`) | Record acceptance or rejection for expiry height (`0xE0`), time (`0xE1`) and both together. If accepted, check expiry again immediately before payout. | Repeat independently at refund registration and immediately before a delayed refund. Include an address that expires between acceptance and payment in each role. | Record limits, observed height and time, proposed transaction expiry and outcome for each role, including refusal, recovery and any fallback. |
 
 For every case, preserve the exact rejection, timeout, or fallback behavior. An absent response or unreproduced claim is an evidence gap, not proof that the behavior is universally impossible.
+
+Revision 0 (`u1`) excludes these expiry items. Under [ZIP-316](https://zips.z.cash/zip-0316), an unknown MUST-understand item makes the entire address unsupported. A sender must refuse a known-expired address. For an address with a height limit, a Revision 2 sender must use a nonzero `nExpiryHeight` and refuse to send if its normal transaction expiry would exceed that limit. When both fields are present, apply both checks. Record any attempt to strip expiry metadata or substitute a transparent receiver as a failure.
 
 ### 10.2 Failure and memo scenarios
 
@@ -358,7 +361,7 @@ For each approved disposable canary that produces a transaction:
 
 1. Identify the actual ZEC payout transaction for the quote and correlate the payout txid with the quote and all receipt evidence. Do not identify a payout only by an expected amount or block window.
 2. Inspect that actual payout transaction's complete transparent output set for payments to supplied, embedded, or substitute transparent receivers. Native conformance requires no transparent output paying any of those receivers. Never use the absence of an expected amount or the absence of a candidate in an expected block window as proof that no transparent payment occurred.
-3. Verify the recovered shielded note recipient, value, and pool using controlled wallet and incoming viewing key evidence, correlated to the actual payout txid. Prove the actual post-NU6.3 receipt pool is Ironwood using block and network-upgrade context, and record the relevant block height and hash.
+3. Recover the note locally using the controlled wallet’s incoming viewing key. Check the recipient and value against the payout or refund. Record the transaction ID, version, bundle and Action index that yielded the note. For v6, Ironwood uses `vActionsIronwood` ([ZIP-229](https://zips.z.cash/zip-0229)). For v7, both pools use the field `vActionsOrchard`. Require `bundleType = 4` for Ironwood (`3` denotes Orchard) under [ZIP-248](https://zips.z.cash/zip-0248). Retain the block height, hash and upgrade context as supporting evidence. Keep viewing keys private.
 4. Record `correlationId`, all status transitions, deposit txid, and ZEC payout or refund txid as separate values.
 5. Record `nearTxHashes` shield and unshield hashes separately from the ZEC transaction identifiers. Do not collapse them into one swap hash.
 6. Record the exact intended 0xramp route, including its route identifier and version or other supplied route coordinates. A NEAR, 1Click, SwapKit, or other provider brand alone is insufficient to identify the route.
@@ -431,6 +434,9 @@ These leads do not change the recommendation by themselves. Native 0xramp delive
 
 - [NU6.3 upgrade](https://z.cash/upgrade/nu6.3/).
 - [ZIP-258: Ironwood activation and Orchard turnstile](https://zips.z.cash/zip-0258).
+- [ZIP-2006: Orchard pool restrictions](https://zips.z.cash/zip-2006).
+- [ZIP-229: v6 Ironwood Actions](https://zips.z.cash/zip-0229).
+- [ZIP-248: v7 bundle types](https://zips.z.cash/zip-0248).
 - [ZIP-326: NU6.3 wallet guidance](https://zips.z.cash/zip-0326).
 - [ZIP-318: wallet migration guidance](https://zips.z.cash/zip-0318).
 - [Zcash Foundation: NU8 is live](https://zfnd.org/nu8-is-live-post-quantum-signatures-arrive-on-zcash-mainnet/).
